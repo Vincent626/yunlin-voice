@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { CalendarDays, Clock, Flame, MapPin, Trophy } from "lucide-react";
 import { IssueCard } from "@/components/issue-card";
 import { useVoice } from "@/components/voice-provider";
+import { YunlinMap } from "@/components/yunlin-map";
 import { cn } from "@/lib/utils";
 
 type RankingRange = "week" | "month" | "all";
@@ -17,6 +18,7 @@ const RANGE_LABELS: Record<RankingRange, string> = {
 export default function RankingPage() {
   const { issues } = useVoice();
   const [range, setRange] = useState<RankingRange>("week");
+  const [selectedTownship, setSelectedTownship] = useState<string | null>(null);
 
   const activeIssues = useMemo(
     () => issues.filter((i) => i.status === "active"),
@@ -24,30 +26,21 @@ export default function RankingPage() {
   );
 
   const rankedIssues = useMemo(() => {
-    return [...activeIssues].sort((a, b) => {
-      if (range === "week") return b.weeklyConcernsCount - a.weeklyConcernsCount;
-      if (range === "month")
-        return b.monthlyConcernsCount - a.monthlyConcernsCount;
-      return b.concernsCount - a.concernsCount;
-    });
-  }, [activeIssues, range]);
-
-  const townshipStats = useMemo(() => {
-    const map = new Map<string, { count: number; concerns: number }>();
-    for (const issue of activeIssues) {
-      const prev = map.get(issue.township) ?? { count: 0, concerns: 0 };
-      map.set(issue.township, {
-        count: prev.count + 1,
-        concerns: prev.concerns + issue.concernsCount,
+    return activeIssues
+      .filter((i) =>
+        selectedTownship ? i.township === selectedTownship : true
+      )
+      .sort((a, b) => {
+        if (range === "week")
+          return b.weeklyConcernsCount - a.weeklyConcernsCount;
+        if (range === "month")
+          return b.monthlyConcernsCount - a.monthlyConcernsCount;
+        return b.concernsCount - a.concernsCount;
       });
-    }
-    return Array.from(map.entries())
-      .sort((a, b) => b[1].concerns - a[1].concerns)
-      .slice(0, 6);
-  }, [activeIssues]);
+  }, [activeIssues, range, selectedTownship]);
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
+    <main className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6 sm:py-8">
       <div className="rounded-2xl border border-stone-200 bg-white p-6 shadow-xs">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
@@ -83,47 +76,59 @@ export default function RankingPage() {
             })}
           </div>
         </div>
-
-        {/* 地區熱度統計摘要 */}
-        <div className="mt-5 border-t border-stone-100 pt-4">
-          <p className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold text-stone-500">
-            <MapPin className="h-3.5 w-3.5" />
-            各鄉鎮累積關注熱度（前 6 區）
-          </p>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {townshipStats.map(([name, stat]) => (
-              <div
-                key={name}
-                className="flex items-center justify-between rounded-xl bg-stone-50 px-3 py-2 text-xs"
-              >
-                <span className="font-semibold text-stone-800">{name}</span>
-                <span className="tabular-nums text-stone-500">
-                  {stat.count} 題・❤️ {stat.concerns}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
 
-      <div className="mt-5 space-y-3">
-        {rankedIssues.map((issue, idx) => {
-          const displayCount =
-            range === "week"
-              ? issue.weeklyConcernsCount
-              : range === "month"
-              ? issue.monthlyConcernsCount
-              : issue.concernsCount;
+      {/* 雲林縣 20 鄉鎮市互動熱度地圖 */}
+      <YunlinMap
+        issues={activeIssues}
+        selectedTownship={selectedTownship}
+        onSelectTownship={setSelectedTownship}
+        range={range}
+      />
 
-          return (
-            <IssueCard
-              key={issue.id}
-              issue={issue}
-              rank={idx + 1}
-              concernCountOverride={displayCount}
-            />
-          );
-        })}
+      {/* 排行列表 */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between px-1 text-xs text-stone-500">
+          <span className="inline-flex items-center gap-1 font-medium text-stone-700">
+            <MapPin className="h-3.5 w-3.5 text-emerald-700" />
+            {selectedTownship
+              ? `${selectedTownship} 議題排行（共 ${rankedIssues.length} 筆）`
+              : `全雲林議題排行（共 ${rankedIssues.length} 筆）`}
+          </span>
+          {selectedTownship && (
+            <button
+              type="button"
+              onClick={() => setSelectedTownship(null)}
+              className="font-semibold text-emerald-700 hover:underline"
+            >
+              查看全縣排行
+            </button>
+          )}
+        </div>
+
+        {rankedIssues.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-10 text-center text-sm text-stone-600">
+            {selectedTownship} 目前尚無公開議題，歡迎回到首頁提出第一個聲音！
+          </div>
+        ) : (
+          rankedIssues.map((issue, idx) => {
+            const displayCount =
+              range === "week"
+                ? issue.weeklyConcernsCount
+                : range === "month"
+                ? issue.monthlyConcernsCount
+                : issue.concernsCount;
+
+            return (
+              <IssueCard
+                key={issue.id}
+                issue={issue}
+                rank={idx + 1}
+                concernCountOverride={displayCount}
+              />
+            );
+          })
+        )}
       </div>
     </main>
   );
