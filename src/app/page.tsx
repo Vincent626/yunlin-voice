@@ -18,6 +18,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { CategoryIcon } from "@/components/category-icon";
 import { CreateIssueModal } from "@/components/create-issue-modal";
 import { IssueCarousel } from "@/components/issue-carousel";
+import { SocialShare } from "@/components/social-share";
 import { useVoice } from "@/components/voice-provider";
 import { ISSUE_CATEGORIES, YUNLIN_TOWNSHIPS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
@@ -187,22 +188,33 @@ export default function HomePage() {
           </div>
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:gap-3">
-          <button
-            type="button"
-            onClick={() => setCreateOpen(true)}
-            className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-700 px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-800 sm:px-6 sm:text-sm"
-          >
-            <Megaphone className="h-4 w-4 shrink-0" />
-            我要發聲
-          </button>
-          <a
-            href="#issues-feed"
-            className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-800 transition hover:bg-stone-50 sm:px-5 sm:text-sm"
-          >
-            <Heart className="h-4 w-4 shrink-0 text-rose-500" />
-            看大家在乎什麼
-          </a>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => setCreateOpen(true)}
+              className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-700 px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-800 sm:px-6 sm:text-sm"
+            >
+              <Megaphone className="h-4 w-4 shrink-0" />
+              我要發聲
+            </button>
+            <a
+              href="#issues-feed"
+              className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-800 transition hover:bg-stone-50 sm:px-5 sm:text-sm"
+            >
+              <Heart className="h-4 w-4 shrink-0 text-rose-500" />
+              看大家在乎什麼
+            </a>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-stone-500">分享給鄉親：</span>
+            <SocialShare
+              title="雲林人講乎你聽｜咱的雲林，咱的聲音。"
+              text="把生活心聲變成雲林公共待辦事項"
+              compact
+            />
+          </div>
         </div>
 
         {/* 精簡四格民意溫度計 */}

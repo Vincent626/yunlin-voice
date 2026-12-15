@@ -5,21 +5,19 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Calendar,
-  Check,
   Flag,
   Heart,
   MapPin,
-  Share2,
 } from "lucide-react";
 import { formatShortDate } from "@/components/issue-card";
 import { CropAvatar } from "@/components/crop-avatar";
+import { SocialShare } from "@/components/social-share";
 import { useVoice } from "@/components/voice-provider";
 import { cn, formatSerial } from "@/lib/utils";
 
 export function IssueDetailClient({ id }: { id: string }) {
   const { issues, concernedIds, toggleConcern, reportIssue } = useVoice();
 
-  const [copied, setCopied] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState("");
   const [reportMsg, setReportMsg] = useState<string | null>(null);
@@ -49,16 +47,6 @@ export function IssueDetailClient({ id }: { id: string }) {
     const res = toggleConcern(issue.id);
     if (!res.ok && res.message) {
       window.alert(res.message);
-    }
-  };
-
-  const handleShare = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      window.alert("請複製瀏覽器網址列分享給雲林鄉親！");
     }
   };
 
@@ -176,29 +164,17 @@ export function IssueDetailClient({ id }: { id: string }) {
             </span>
           </button>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleShare}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs font-medium text-stone-700 hover:bg-stone-100"
-            >
-              {copied ? (
-                <>
-                  <Check className="h-4 w-4 text-emerald-600" />
-                  已複製連結
-                </>
-              ) : (
-                <>
-                  <Share2 className="h-4 w-4" />
-                  分享議題
-                </>
-              )}
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <SocialShare
+              title={`${issue.title}（${issue.township}・${issue.category}）`}
+              text="一起來雲林人講乎你聽按下我也在乎"
+              compact
+            />
 
             <button
               type="button"
               onClick={() => setReportOpen((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-xs font-medium text-stone-500 hover:bg-stone-50 hover:text-stone-800"
+              className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-500 hover:bg-stone-50 hover:text-stone-800"
             >
               <Flag className="h-3.5 w-3.5" />
               檢舉
