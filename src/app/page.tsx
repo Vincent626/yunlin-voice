@@ -142,10 +142,11 @@ export default function HomePage() {
         </div>
 
         {!isHydrated ? (
-          <div className="space-y-3">
-            <div className="h-6 w-48 animate-pulse rounded-full bg-stone-200" />
-            <div className="min-h-[320px] animate-pulse rounded-3xl bg-stone-200/80 p-8" />
-          </div>
+          <IssueCarousel
+            title="排隊發聲・民意卡片"
+            issues={[]}
+            isLoading
+          />
         ) : filteredIssues.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-stone-300 bg-white p-10 text-center">
             <p className="text-sm font-medium text-stone-700">

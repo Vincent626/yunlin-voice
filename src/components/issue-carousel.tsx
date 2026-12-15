@@ -24,6 +24,7 @@ interface IssueCarouselProps {
   title: string;
   subtitle?: string;
   issues: Issue[];
+  isLoading?: boolean;
 }
 
 const CARD_THEMES = [
@@ -43,7 +44,12 @@ const IDLE_RIPPLE_SPOTS = [
   { left: "54%", top: "18%" },
 ] as const;
 
-export function IssueCarousel({ title, subtitle, issues }: IssueCarouselProps) {
+export function IssueCarousel({
+  title,
+  subtitle,
+  issues,
+  isLoading = false,
+}: IssueCarouselProps) {
   const { concernedIds, toggleConcern } = useVoice();
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -91,6 +97,76 @@ export function IssueCarousel({ title, subtitle, issues }: IssueCarouselProps) {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [goPrev, goNext]);
+
+  if (isLoading) {
+    return (
+      <section className="space-y-4" aria-busy="true" aria-label="載入發聲卡片中">
+        <div className="flex flex-wrap items-end justify-between gap-3 px-1">
+          <div className="space-y-1.5">
+            <div className="h-7 w-48 animate-pulse rounded-full bg-stone-200" />
+            <div className="h-4 w-60 animate-pulse rounded-full bg-stone-200/80" />
+          </div>
+          <div className="flex items-center gap-1.5">
+            <div className="h-9 w-16 animate-pulse rounded-full bg-stone-200" />
+            <div className="h-9 w-24 animate-pulse rounded-full bg-stone-300" />
+          </div>
+        </div>
+
+        <div className="relative pb-6">
+          <div className="relative mx-auto min-h-[320px] sm:min-h-[340px]">
+            <div
+              style={{ transform: "translateY(28px) scale(0.92)", zIndex: 10 }}
+              className="pointer-events-none absolute inset-0 rounded-3xl bg-emerald-950/35"
+            />
+            <div
+              style={{ transform: "translateY(14px) scale(0.96)", zIndex: 20 }}
+              className="pointer-events-none absolute inset-0 rounded-3xl bg-emerald-900/55"
+            />
+            <div
+              style={{ zIndex: 30 }}
+              className="relative flex min-h-[320px] flex-col justify-between rounded-3xl bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 p-6 shadow-xl sm:min-h-[340px] sm:p-8"
+            >
+              <div className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <div className="h-6 w-28 animate-pulse rounded-full bg-white/15" />
+                  <div className="h-6 w-16 animate-pulse rounded-full bg-white/15" />
+                  <div className="h-6 w-14 animate-pulse rounded-full bg-white/10" />
+                </div>
+                <div className="h-7 w-4/5 animate-pulse rounded-xl bg-white/20" />
+                <div className="space-y-2">
+                  <div className="h-4 w-full animate-pulse rounded-lg bg-white/15" />
+                  <div className="h-4 w-11/12 animate-pulse rounded-lg bg-white/15" />
+                  <div className="h-4 w-3/4 animate-pulse rounded-lg bg-white/15" />
+                </div>
+              </div>
+              <div className="flex items-center justify-between border-t border-white/15 pt-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="h-9 w-9 animate-pulse rounded-full bg-white/20" />
+                  <div className="space-y-1.5">
+                    <div className="h-3.5 w-28 animate-pulse rounded bg-white/20" />
+                    <div className="h-3 w-20 animate-pulse rounded bg-white/15" />
+                  </div>
+                </div>
+                <div className="h-10 w-28 animate-pulse rounded-full bg-white/20" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-stone-200/80 bg-white px-4 py-3 shadow-2xs">
+          <div className="h-3.5 w-40 animate-pulse rounded bg-stone-200" />
+          <div className="mt-2 flex flex-wrap gap-2">
+            {[1, 2, 3, 4].map((n) => (
+              <div
+                key={n}
+                className="h-8 w-28 animate-pulse rounded-full bg-stone-100"
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   if (issues.length === 0) return null;
 
@@ -185,7 +261,7 @@ export function IssueCarousel({ title, subtitle, issues }: IssueCarouselProps) {
 
       {/* 排隊發聲舞台 */}
       <div className="relative pb-6">
-        <div className="relative mx-auto min-h-[310px] sm:min-h-[330px]">
+        <div className="relative mx-auto min-h-[320px] sm:min-h-[340px]">
           {visibleLayers.map(({ issue, idx, offset }) => {
             const isFront = offset === 0;
             const isConcerned = concernedIds.includes(issue.id);
@@ -215,11 +291,11 @@ export function IssueCarousel({ title, subtitle, issues }: IssueCarouselProps) {
                   zIndex: 30 - offset * 10,
                 }}
                 className={cn(
-                  "flex flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br p-6 text-white shadow-xl transition-all duration-300 ease-out sm:p-8",
+                  "flex min-h-[320px] flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br p-6 text-white shadow-xl transition-all duration-300 ease-out sm:min-h-[340px] sm:p-8",
                   gradient,
                   isFront
                     ? "relative opacity-100"
-                    : "pointer-events-none absolute inset-x-0 top-0 select-none opacity-65"
+                    : "pointer-events-none absolute inset-0 h-full select-none opacity-65"
                 )}
               >
                 {/* 頂部自動輪播進度條 */}

@@ -49,6 +49,8 @@ export function CropAvatar({
         <img
           src="/nut-avatar.png"
           alt="小堅果"
+          width={size === "sm" ? 20 : 32}
+          height={size === "sm" ? 20 : 32}
           className="h-full w-full object-contain"
         />
       </span>
