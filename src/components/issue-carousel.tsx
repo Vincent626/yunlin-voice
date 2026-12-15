@@ -17,6 +17,7 @@ import { CategoryIcon } from "@/components/category-icon";
 import { CropAvatar, NUT_AVATAR } from "@/components/crop-avatar";
 import { formatShortDate } from "@/components/issue-card";
 import { useVoice } from "@/components/voice-provider";
+import { getCategoryTheme } from "@/lib/category-themes";
 import { cn, formatSerial, getIssueHref } from "@/lib/utils";
 import type { Issue } from "@/lib/types";
 
@@ -26,21 +27,6 @@ interface IssueCarouselProps {
   issues: Issue[];
   isLoading?: boolean;
 }
-
-const CATEGORY_THEMES: Record<string, string> = {
-  交通: "from-slate-900 via-blue-950 to-slate-900",
-  環境: "from-emerald-950 via-emerald-900 to-teal-900",
-  醫療: "from-rose-950 via-rose-900 to-stone-900",
-  農業: "from-amber-950 via-stone-900 to-amber-900",
-  教育: "from-indigo-950 via-indigo-900 to-slate-900",
-  觀光: "from-orange-950 via-stone-900 to-amber-950",
-  社福: "from-purple-950 via-purple-900 to-stone-900",
-  治安: "from-zinc-900 via-slate-900 to-zinc-950",
-  青年: "from-cyan-950 via-teal-900 to-slate-900",
-  其他: "from-stone-900 via-stone-800 to-stone-950",
-};
-
-const DEFAULT_CARD_THEME = "from-emerald-900 via-emerald-800 to-teal-900";
 
 const AUTO_ADVANCE_MS = 6000;
 
@@ -273,8 +259,7 @@ export function IssueCarousel({
           {visibleLayers.map(({ issue, offset }) => {
             const isFront = offset === 0;
             const isConcerned = concernedIds.includes(issue.id);
-            const gradient =
-              CATEGORY_THEMES[issue.category] ?? DEFAULT_CARD_THEME;
+            const theme = getCategoryTheme(issue.category);
 
             return (
               <article
@@ -294,14 +279,14 @@ export function IssueCarousel({
                   isFront ? () => setCursorPos(null) : undefined
                 }
                 style={{
+                  background: theme.cardGradient,
                   transform: `translateY(${offset * 14}px) scale(${
                     1 - offset * 0.04
                   })`,
                   zIndex: 30 - offset * 10,
                 }}
                 className={cn(
-                  "flex min-h-[320px] flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br p-6 text-white shadow-xl transition-all duration-300 ease-out sm:min-h-[340px] sm:p-8",
-                  gradient,
+                  "flex min-h-[320px] flex-col justify-between overflow-hidden rounded-3xl p-6 text-white shadow-xl transition-all duration-300 ease-out sm:min-h-[340px] sm:p-8",
                   isFront
                     ? "relative opacity-100"
                     : "pointer-events-none absolute inset-0 h-full select-none opacity-65"

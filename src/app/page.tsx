@@ -18,6 +18,7 @@ import { IssueCarousel } from "@/components/issue-carousel";
 import { SocialShare } from "@/components/social-share";
 import { useVoice } from "@/components/voice-provider";
 import { ISSUE_CATEGORIES, YUNLIN_TOWNSHIPS } from "@/lib/constants";
+import { getCategoryTheme } from "@/lib/category-themes";
 import { cn } from "@/lib/utils";
 
 export default function HomePage() {
@@ -100,6 +101,7 @@ export default function HomePage() {
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
             {hotCategories.map((cat) => {
               const active = category === cat.name;
+              const theme = getCategoryTheme(cat.name);
               return (
                 <button
                   key={cat.name}
@@ -108,7 +110,7 @@ export default function HomePage() {
                   className={cn(
                     "rounded-xl border p-2.5 text-left transition",
                     active
-                      ? "border-emerald-600 bg-emerald-50/70"
+                      ? `${theme.activeBorder} ${theme.activeBg}`
                       : "border-stone-200 bg-stone-50/60 hover:border-stone-300"
                   )}
                 >
@@ -116,20 +118,20 @@ export default function HomePage() {
                     <span className="inline-flex items-center gap-1.5 font-bold text-stone-900">
                       <CategoryIcon
                         category={cat.name}
-                        className={cn(
-                          "h-3.5 w-3.5",
-                          active ? "text-emerald-700" : "text-stone-500"
-                        )}
+                        className={cn("h-3.5 w-3.5", theme.iconColor)}
                       />
                       {cat.name}
                     </span>
-                    <span className="tabular-nums font-semibold text-emerald-700">
+                    <span className="tabular-nums font-semibold text-stone-700">
                       {cat.pct}%
                     </span>
                   </div>
                   <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-stone-200">
                     <div
-                      className="h-full rounded-full bg-emerald-600 transition-all"
+                      className={cn(
+                        "h-full rounded-full transition-all",
+                        theme.barColor
+                      )}
                       style={{
                         width: `${cat.pct > 0 ? Math.max(8, cat.pct) : 0}%`,
                       }}
