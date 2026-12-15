@@ -1,0 +1,200 @@
+雲林人講乎你聽 MVP 規格書 v1.1
+專案名稱
+
+雲林人講乎你聽
+
+副標語：
+
+咱的雲林，咱的聲音。
+
+一、專案願景
+
+打造一個屬於雲林縣民的公共議題與民意蒐集平台。
+
+本平台目的不是抱怨或政治攻防。
+
+而是透過整理、彙整與量化分析縣民意見，建立可供公民、媒體、民意代表與政府參考的民意資料庫。
+
+核心理念：
+
+每一個聲音都值得被聽見，每一個在乎都可能帶來改變。
+
+二、核心設計原則
+做
+發聲
+支持議題（我也在乎）
+民意分析
+熱門排行
+地區統計
+不做
+即時聊天室
+無限留言串
+表情戰
+政治謾罵
+個人攻擊
+
+目標是蒐集民意，而非製造對立。
+
+三、技術架構與佈署定案
+Frontend + Backend（單體整合架構）
+- Next.js 15（App Router、TypeScript、Tailwind CSS、Shadcn UI）
+- 透過 `@opennextjs/cloudflare` 直接佈署至 Cloudflare Workers，前後端共用型別與 Session，避免 CORS 與跨域驗證問題。
+Database
+- Cloudflare D1（SQLite）
+File Storage
+- Cloudflare R2（用於議題照片／現場照片，單張上限 5MB，支援 jpg/png/webp）
+Authentication
+- MVP：Google OAuth（偵測 LINE / FB 內建瀏覽器時，引導改用系統預設瀏覽器開啟以避免 Google OAuth 封鎖）
+- 權限邊界：瀏覽、搜尋、查看排行不需登入；「我要發聲」、「我也在乎」、「檢舉」需登入
+- 第二階段（或視推廣需求提前）：LINE Login
+Source Control & Deployment CLI
+- GitHub（`gh` CLI）
+- Cloudflare Wrangler CLI（安裝於專案 `devDependencies`，使用 `npx wrangler` 管理 D1、R2 與 `wrangler deploy` 佈署）
+
+四、資料模型（Cloudflare D1 / SQLite）
+User
+CREATE TABLE users (
+  id TEXT PRIMARY KEY,
+  name TEXT,
+  email TEXT UNIQUE NOT NULL,
+  avatar_url TEXT,
+  role TEXT NOT NULL DEFAULT 'user',       -- 'user' | 'admin'
+  status TEXT NOT NULL DEFAULT 'active',   -- 'active' | 'suspended'
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+Issue
+CREATE TABLE issues (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  content TEXT NOT NULL,
+  township TEXT NOT NULL,
+  location_detail TEXT,                    -- 選填：具體地點或路段，利於後續改善與 V2 地圖
+  category TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active',   -- 'active' | 'archived' | 'deleted' (軟刪除)
+  concerns_count INTEGER NOT NULL DEFAULT 0,
+  created_by TEXT NOT NULL REFERENCES users(id),
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX idx_issues_status_created ON issues(status, created_at DESC);
+CREATE INDEX idx_issues_township_category ON issues(township, category);
+CREATE INDEX idx_issues_concerns_count ON issues(concerns_count DESC);
+
+Concern（「我也在乎」）
+CREATE TABLE concerns (
+  id TEXT PRIMARY KEY,
+  issue_id TEXT NOT NULL REFERENCES issues(id),
+  user_id TEXT NOT NULL REFERENCES users(id),
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(issue_id, user_id)                -- 一人對同一議題只能存在一筆在乎紀錄，支援再次點擊取消(Toggle)
+);
+CREATE INDEX idx_concerns_issue_created ON concerns(issue_id, created_at DESC);
+
+Photo
+CREATE TABLE photos (
+  id TEXT PRIMARY KEY,
+  issue_id TEXT NOT NULL REFERENCES issues(id),
+  r2_key TEXT NOT NULL,
+  url TEXT NOT NULL,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX idx_photos_issue ON photos(issue_id, sort_order);
+
+Report（簡易檢舉機制，供無留言區下的內容防護）
+CREATE TABLE reports (
+  id TEXT PRIMARY KEY,
+  issue_id TEXT NOT NULL REFERENCES issues(id),
+  user_id TEXT NOT NULL REFERENCES users(id),
+  reason TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',  -- 'pending' | 'resolved' | 'dismissed'
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+五、首頁功能
+Hero
+顯示：
+雲林人講乎你聽
+咱的雲林，咱的聲音。
+按鈕：
+我要發聲
+我也在乎
+
+民意儀表板
+顯示：
+議題總數
+參與人數
+本月新增議題
+累積在乎次數
+
+熱門議題
+依照「在乎數」排序
+顯示範例：
+斗六停車問題｜斗六市｜交通類｜❤️ 387
+
+六、發聲功能
+使用者可提出：
+- 標題（例如：斗六火車站停車位不足）
+- 內容（問題說明或改善建議）
+- 鄉鎮市（雲林 20 鄉鎮市 + 全縣性）：
+  全縣性、斗六市、斗南鎮、虎尾鎮、西螺鎮、土庫鎮、北港鎮、古坑鄉、大埤鄉、莿桐鄉、林內鄉、二崙鄉、崙背鄉、麥寮鄉、東勢鄉、褒忠鄉、臺西鄉、元長鄉、四湖鄉、口湖鄉、水林鄉
+- 具體地點／路段（選填）
+- 類別：交通、環境、教育、醫療、農業、青年、觀光、治安、社福、其他
+- 照片：最多 3 張（單張 ≤ 5MB，jpg/png/webp）
+
+防重複與防濫用配套：
+- 輸入標題與選擇鄉鎮時，即時提示同鄉鎮相似議題，引導先按「我也在乎」避免分散票數。
+- 單一帳號每日發聲頻率限制。
+
+七、議題頁
+顯示：
+- 標題、發文日期、鄉鎮（含選填地點）、類別、內容、照片
+- 動態 Open Graph (OG) 分享預覽（方便 LINE / FB 轉傳）
+- 按鈕：❤️ 我也在乎（支援點擊 +1，再次點擊取消 -1）
+- 簡易「檢舉」入口（通報廣告、個資外洩或謾罵內容）
+
+八、搜尋功能
+可搜尋：關鍵字（例如：停車、空污、公車）
+可篩選：鄉鎮、類別
+
+九、熱門排行
+排行區間：
+- 本週（依近 7 天新增在乎數排序）
+- 本月（依近 30 天新增在乎數排序）
+- 全部（依累積總在乎數排序）
+
+十、管理後台
+Dashboard
+顯示：總議題數、總會員數、總在乎數、待處理檢舉數
+Issue Management
+管理員可：編輯、封存、軟刪除、處理檢舉
+User Management
+停權／恢復違規帳號
+
+十一、AI 功能（V1.5）
+非 MVP 必做
+每日批次分析近 7 天熱門議題：
+輸出範例：
+- 本週交通議題增加 23%
+- 本週最多人關心：斗六停車問題
+
+十二、首頁價值呈現
+不要做成論壇。
+要做成：雲林民意溫度計
+範例：
+本月有 2,341 位縣民參與、提出 512 個公共議題、累積 16,428 次在乎
+
+十三、未來擴充
+V2：地圖模式、熱點分析、LINE Login、AI 摘要、PDF 民意週報
+V3：縣議員專區、鄉鎮長專區、縣府回應機制、民意趨勢分析
+
+給 AI Agent 的一句話
+請開發一個名為「雲林人講乎你聽」的公共議題與民意蒐集平台。
+重點不是論壇，也不是社群網站。
+核心功能只有兩個：
+1. 我要發聲
+2. 我也在乎
+所有設計都應圍繞「蒐集民意、量化關注度、呈現公共議題」三個目標進行。
+UI 必須簡潔、現代化、手機優先設計，風格參考 Threads、Medium、GovTech 公民參與平台。
+採用 Next.js 15 + @opennextjs/cloudflare（Cloudflare Workers + D1 + R2），並透過 wrangler CLI 進行開發與佈署。
