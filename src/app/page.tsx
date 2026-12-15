@@ -46,7 +46,10 @@ export default function HomePage() {
     }
     let total = 0;
     for (const issue of activeIssues) {
-      map.set(issue.category, (map.get(issue.category) ?? 0) + issue.concernsCount);
+      map.set(
+        issue.category,
+        (map.get(issue.category) ?? 0) + issue.concernsCount
+      );
       total += issue.concernsCount;
     }
     return Array.from(map.entries())
@@ -81,7 +84,89 @@ export default function HomePage() {
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-      {/* Hero：公民發聲舞台 */}
+      {/* 頂部主舞台：排隊發聲・民意卡片 + 輕量篩選 */}
+      <section id="issues-feed" className="space-y-4">
+        {filteredIssues.length === 0 ? (
+          <div className="rounded-3xl border border-dashed border-stone-300 bg-white p-10 text-center">
+            <p className="text-sm font-medium text-stone-700">
+              找不到符合條件的議題
+            </p>
+            <p className="mt-1 text-xs text-stone-500">
+              試試看放寬篩選條件，或直接點擊「我要發聲」提出這個議題！
+            </p>
+          </div>
+        ) : (
+          <IssueCarousel
+            title="排隊發聲・民意卡片"
+            subtitle={`共 ${filteredIssues.length} 則鄉親心聲・切換下一位或點 ❤️ 表達在乎`}
+            issues={filteredIssues}
+          />
+        )}
+
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
+            <input
+              type="search"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="搜尋關鍵字：停車、公車、空污、長照…"
+              className="w-full rounded-full border border-stone-200 bg-white py-2 pl-10 pr-4 text-sm text-stone-900 shadow-2xs placeholder:text-stone-400 focus:border-emerald-600 focus:outline-none"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex items-center">
+              <MapPin className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-stone-400" />
+              <select
+                aria-label="篩選鄉鎮市"
+                value={township}
+                onChange={(e) => setTownship(e.target.value)}
+                className="rounded-full border border-stone-200 bg-white py-2 pl-8 pr-3.5 text-xs font-medium text-stone-800 shadow-2xs focus:border-emerald-600 focus:outline-none sm:text-sm"
+              >
+                <option value="全部鄉鎮">全部鄉鎮市</option>
+                {YUNLIN_TOWNSHIPS.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="relative flex items-center">
+              <Tag className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-stone-400" />
+              <select
+                aria-label="篩選類別"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="rounded-full border border-stone-200 bg-white py-2 pl-8 pr-3.5 text-xs font-medium text-stone-800 shadow-2xs focus:border-emerald-600 focus:outline-none sm:text-sm"
+              >
+                <option value="全部類別">全部類別</option>
+                {ISSUE_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                setSortBy((prev) =>
+                  prev === "concerns" ? "latest" : "concerns"
+                )
+              }
+              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-stone-200 bg-white px-3.5 py-2 text-xs font-medium text-stone-700 shadow-2xs hover:bg-stone-50 sm:text-sm"
+            >
+              <ArrowUpDown className="h-3.5 w-3.5 text-stone-500" />
+              {sortBy === "concerns" ? "最在乎" : "最新"}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* 雲林民意溫度計 Hero */}
       <section className="rounded-3xl border border-stone-200/90 bg-white p-6 shadow-xs sm:p-8">
         <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
           <Thermometer className="h-3.5 w-3.5 text-emerald-700" />
@@ -192,9 +277,7 @@ export default function HomePage() {
               <button
                 key={cat.name}
                 type="button"
-                onClick={() =>
-                  setCategory(active ? "全部類別" : cat.name)
-                }
+                onClick={() => setCategory(active ? "全部類別" : cat.name)}
                 className={cn(
                   "rounded-xl border p-2.5 text-left transition",
                   active
@@ -227,88 +310,6 @@ export default function HomePage() {
             );
           })}
         </div>
-      </section>
-
-      {/* 輕量篩選 + Apple TV+ 風格民意卡片輪播 */}
-      <section id="issues-feed" className="space-y-4">
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
-            <input
-              type="search"
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              placeholder="搜尋關鍵字：停車、公車、空污、長照…"
-              className="w-full rounded-full border border-stone-200 bg-white py-2 pl-10 pr-4 text-sm text-stone-900 shadow-2xs placeholder:text-stone-400 focus:border-emerald-600 focus:outline-none"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex items-center">
-              <MapPin className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-stone-400" />
-              <select
-                aria-label="篩選鄉鎮市"
-                value={township}
-                onChange={(e) => setTownship(e.target.value)}
-                className="rounded-full border border-stone-200 bg-white py-2 pl-8 pr-3.5 text-xs font-medium text-stone-800 shadow-2xs focus:border-emerald-600 focus:outline-none sm:text-sm"
-              >
-                <option value="全部鄉鎮">全部鄉鎮市</option>
-                {YUNLIN_TOWNSHIPS.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="relative flex items-center">
-              <Tag className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-stone-400" />
-              <select
-                aria-label="篩選類別"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="rounded-full border border-stone-200 bg-white py-2 pl-8 pr-3.5 text-xs font-medium text-stone-800 shadow-2xs focus:border-emerald-600 focus:outline-none sm:text-sm"
-              >
-                <option value="全部類別">全部類別</option>
-                {ISSUE_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <button
-              type="button"
-              onClick={() =>
-                setSortBy((prev) =>
-                  prev === "concerns" ? "latest" : "concerns"
-                )
-              }
-              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-stone-200 bg-white px-3.5 py-2 text-xs font-medium text-stone-700 shadow-2xs hover:bg-stone-50 sm:text-sm"
-            >
-              <ArrowUpDown className="h-3.5 w-3.5 text-stone-500" />
-              {sortBy === "concerns" ? "最在乎" : "最新"}
-            </button>
-          </div>
-        </div>
-
-        {filteredIssues.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-stone-300 bg-white p-10 text-center">
-            <p className="text-sm font-medium text-stone-700">
-              找不到符合條件的議題
-            </p>
-            <p className="mt-1 text-xs text-stone-500">
-              試試看放寬篩選條件，或直接點擊「我要發聲」提出這個議題！
-            </p>
-          </div>
-        ) : (
-          <IssueCarousel
-            title="排隊發聲・民意卡片"
-            subtitle={`共 ${filteredIssues.length} 則鄉親心聲・切換下一位或點 ❤️ 表達在乎`}
-            issues={filteredIssues}
-          />
-        )}
       </section>
 
       <CreateIssueModal
