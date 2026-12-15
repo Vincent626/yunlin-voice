@@ -116,16 +116,52 @@ function isAuthorizedAdmin(request: Request, env: Env): boolean {
   return timingSafeEqual(headerToken, secret);
 }
 
-async function getClientIpHash(request: Request): Promise<string> {
+async function getClientIpHash(request: Request, env: Env): Promise<string> {
   const rawIp =
     request.headers.get("CF-Connecting-IP") ||
     request.headers.get("X-Forwarded-For")?.split(",")[0]?.trim() ||
     "unknown";
-  const data = new TextEncoder().encode(`yunlin-voice-beta:${rawIp}`);
+  const salt = env.AUTH_SALT?.trim() || "yunlin-voice-beta";
+  const data = new TextEncoder().encode(`${salt}:ip:${rawIp}`);
   const digest = await crypto.subtle.digest("SHA-256", data);
   return Array.from(new Uint8Array(digest))
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
+}
+
+async function authorizeAdminWithRateLimit(
+  request: Request,
+  env: Env,
+  db: D1Database,
+  unauthorizedMessage: string
+): Promise<Response | null> {
+  const ipHash = await getClientIpHash(request, env);
+  const failRow = await db
+    .prepare(
+      "SELECT COUNT(*) AS cnt FROM security_events WHERE event_type = 'admin_auth_fail' AND ip_hash = ? AND created_at >= datetime('now', '-10 minutes')"
+    )
+    .bind(ipHash)
+    .first<{ cnt: number }>();
+
+  if (Number(failRow?.cnt ?? 0) >= 5) {
+    return json(
+      { error: "管理員驗證失敗次數過多，請於 10 分鐘後再試" },
+      429
+    );
+  }
+
+  if (isAuthorizedAdmin(request, env)) {
+    return null;
+  }
+
+  await db
+    .prepare(
+      "INSERT INTO security_events (id, event_type, ip_hash, created_at) VALUES (?, 'admin_auth_fail', ?, ?)"
+    )
+    .bind(crypto.randomUUID(), ipHash, new Date().toISOString())
+    .run();
+
+  return json({ error: unauthorizedMessage }, 401);
 }
 
 async function ensureBetaUser(db: D1Database, clientId: string) {
@@ -521,9 +557,13 @@ export const onRequest = async (context: {
 
     // GET /api/admin/bootstrap（管理員端點：需 X-Admin-Token）
     if (method === "GET" && path === "/admin/bootstrap") {
-      if (!isAuthorizedAdmin(request, env)) {
-        return json({ error: "管理員驗證失敗或未設定 ADMIN_SECRET" }, 401);
-      }
+      const authError = await authorizeAdminWithRateLimit(
+        request,
+        env,
+        db,
+        "管理員驗證失敗或未設定 ADMIN_SECRET"
+      );
+      if (authError) return authError;
 
       const [issuesRes, photosRes, reportsRes] = await Promise.all([
         db
@@ -611,7 +651,7 @@ export const onRequest = async (context: {
         return json({ error: "請先透過 LINE 匿名登入後再發聲" }, 401);
       }
       const effectiveUserId = sessionUserId || clientId;
-      const ipHash = await getClientIpHash(request);
+      const ipHash = await getClientIpHash(request, env);
       const recentCountRow = await db
         .prepare(
           "SELECT COUNT(*) AS cnt FROM issues WHERE (created_by = ? OR ip_hash = ?) AND created_at >= datetime('now', '-1 hour')"
@@ -734,7 +774,7 @@ export const onRequest = async (context: {
 
       const sessionUserId = await getSessionUserId(request, env);
       const effectiveUserId = sessionUserId || clientId;
-      const ipHash = await getClientIpHash(request);
+      const ipHash = await getClientIpHash(request, env);
 
       if (sessionUserId) {
         await ensureBlindUser(db, sessionUserId, "line");
@@ -840,6 +880,18 @@ export const onRequest = async (context: {
         return json({ error: "找不到該議題" }, 404);
       }
 
+      const ipHash = await getClientIpHash(request, env);
+      const recentReportRow = await db
+        .prepare(
+          "SELECT COUNT(*) AS cnt FROM security_events WHERE event_type = 'report_submit' AND ip_hash = ? AND created_at >= datetime('now', '-10 minutes')"
+        )
+        .bind(ipHash)
+        .first<{ cnt: number }>();
+
+      if (Number(recentReportRow?.cnt ?? 0) >= 5) {
+        return json({ error: "檢舉頻率過高，請稍後再試" }, 429);
+      }
+
       const sessionUserId = await getSessionUserId(request, env);
       const effectiveUserId = sessionUserId || clientId;
 
@@ -851,12 +903,18 @@ export const onRequest = async (context: {
 
       const reportId = `report-${crypto.randomUUID().slice(0, 8)}`;
       const nowIso = new Date().toISOString();
-      await db
-        .prepare(
-          "INSERT INTO reports (id, issue_id, user_id, reason, status, created_at) VALUES (?, ?, ?, ?, 'pending', ?)"
-        )
-        .bind(reportId, issueId, effectiveUserId, reason, nowIso)
-        .run();
+      await db.batch([
+        db
+          .prepare(
+            "INSERT INTO reports (id, issue_id, user_id, reason, status, created_at) VALUES (?, ?, ?, ?, 'pending', ?)"
+          )
+          .bind(reportId, issueId, effectiveUserId, reason, nowIso),
+        db
+          .prepare(
+            "INSERT INTO security_events (id, event_type, ip_hash, created_at) VALUES (?, 'report_submit', ?, ?)"
+          )
+          .bind(crypto.randomUUID(), ipHash, nowIso),
+      ]);
 
       return json({ ok: true, id: reportId }, 201);
     }
@@ -864,9 +922,13 @@ export const onRequest = async (context: {
     // PATCH /api/issues/:id（需管理員驗證）
     const issuePatchMatch = path.match(/^\/issues\/([^/]+)$/);
     if (method === "PATCH" && issuePatchMatch) {
-      if (!isAuthorizedAdmin(request, env)) {
-        return json({ error: "未授權的管理操作" }, 401);
-      }
+      const authError = await authorizeAdminWithRateLimit(
+        request,
+        env,
+        db,
+        "未授權的管理操作"
+      );
+      if (authError) return authError;
 
       const issueId = decodeURIComponent(issuePatchMatch[1]);
       const body = (await request.json()) as {
@@ -910,9 +972,13 @@ export const onRequest = async (context: {
     // PATCH /api/reports/:id（需管理員驗證）
     const reportPatchMatch = path.match(/^\/reports\/([^/]+)$/);
     if (method === "PATCH" && reportPatchMatch) {
-      if (!isAuthorizedAdmin(request, env)) {
-        return json({ error: "未授權的管理操作" }, 401);
-      }
+      const authError = await authorizeAdminWithRateLimit(
+        request,
+        env,
+        db,
+        "未授權的管理操作"
+      );
+      if (authError) return authError;
 
       const reportId = decodeURIComponent(reportPatchMatch[1]);
       const body = (await request.json()) as {
@@ -935,8 +1001,7 @@ export const onRequest = async (context: {
     }
 
     return json({ error: "Not Found" }, 404);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Internal Error";
-    return json({ error: message }, 500);
+  } catch {
+    return json({ error: "系統暫時無法處理請求，請稍後再試" }, 500);
   }
 };
