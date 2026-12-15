@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import {
   Code2,
   ExternalLink,
@@ -33,17 +34,35 @@ export function LegalModal({
   onTabChange,
   onClose,
 }: LegalModalProps) {
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open, onClose]);
+
   if (!open) return null;
 
   return (
     <div
+      onClick={onClose}
       className="fixed inset-0 z-50 flex items-end justify-center bg-stone-950/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="legal-modal-title"
     >
-      <div className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl sm:p-6">
-        <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl sm:rounded-2xl"
+      >
+        <div className="flex shrink-0 items-center justify-between border-b border-stone-100 px-5 py-4 sm:px-6">
           <div className="flex items-center gap-2">
             {activeTab === "about" ? (
               <Info className="h-5 w-5 text-emerald-700" />
@@ -70,27 +89,31 @@ export function LegalModal({
         </div>
 
         {/* 分頁切換 */}
-        <div className="mt-4 inline-flex flex-wrap gap-1 rounded-xl bg-stone-100 p-1">
-          {(["about", "disclaimer", "privacy"] as LegalTab[]).map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => onTabChange(tab)}
-              className={cn(
-                "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
-                activeTab === tab
-                  ? "bg-white text-emerald-800 shadow-2xs"
-                  : "text-stone-600 hover:text-stone-900"
-              )}
-            >
-              {tab === "about"
-                ? "關於與開發者"
-                : tab === "disclaimer"
-                ? "免責聲明"
-                : "隱私權宣告"}
-            </button>
-          ))}
+        <div className="shrink-0 px-5 pt-4 sm:px-6">
+          <div className="inline-flex flex-wrap gap-1 rounded-xl bg-stone-100 p-1">
+            {(["about", "disclaimer", "privacy"] as LegalTab[]).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => onTabChange(tab)}
+                className={cn(
+                  "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
+                  activeTab === tab
+                    ? "bg-white text-emerald-800 shadow-2xs"
+                    : "text-stone-600 hover:text-stone-900"
+                )}
+              >
+                {tab === "about"
+                  ? "關於與開發者"
+                  : tab === "disclaimer"
+                  ? "免責聲明"
+                  : "隱私權宣告"}
+              </button>
+            ))}
+          </div>
         </div>
+
+        <div className="flex-1 overflow-y-auto px-5 py-4 [scrollbar-width:thin] sm:px-6">
 
         {activeTab === "about" ? (
           <div className="mt-4 space-y-3.5 text-sm leading-relaxed text-stone-700">
@@ -220,8 +243,9 @@ export function LegalModal({
             </p>
           </div>
         )}
+        </div>
 
-        <div className="mt-6 flex justify-end border-t border-stone-100 pt-3">
+        <div className="flex shrink-0 justify-end border-t border-stone-100 bg-white px-5 py-3.5 sm:px-6">
           <button
             type="button"
             onClick={onClose}

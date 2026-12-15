@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -43,6 +43,20 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
   const [content, setContent] = useState("");
   const [photos, setPhotos] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open, onClose]);
 
   const nextSerial = useMemo(
     () =>
@@ -144,13 +158,17 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
 
   return (
     <div
+      onClick={onClose}
       className="fixed inset-0 z-50 flex items-end justify-center bg-stone-950/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="create-issue-title"
     >
-      <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl sm:p-6">
-        <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl sm:rounded-2xl"
+      >
+        <div className="flex shrink-0 items-center justify-between border-b border-stone-100 px-5 py-4 sm:px-6">
           <div>
             <h2
               id="create-issue-title"
@@ -172,43 +190,46 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
           </button>
         </div>
 
-        <div className="mt-4 flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs leading-relaxed text-sky-900">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
-          <span>
-            <strong>體驗模式提醒：</strong>
-            目前為 UI / UX 體驗階段，您送出的內容與照片僅暫存於個人瀏覽器本地，
-            <strong>不會寫入任何伺服器或資料庫</strong>。
-          </span>
-        </div>
-
-        <div className="mt-3 flex items-center justify-between rounded-xl border border-amber-200/80 bg-amber-50/70 px-3.5 py-2.5">
-          <div className="flex items-center gap-2.5">
-            <CropAvatar size="md" />
-            <div className="text-xs">
-              <p className="font-semibold text-stone-800">
-                本次將以{" "}
-                <span className="font-mono text-emerald-800">
-                  {formatSerial(nextSerial)}
-                </span>{" "}
-                ・{NUT_AVATAR.name} 匿名發聲
-              </p>
-              <p className="text-[11px] text-stone-500">
-                不公開個人姓名，讓焦點回到公共議題本身
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {role === "guest" && (
-          <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+        <form
+          id="create-issue-form"
+          onSubmit={handleSubmit}
+          className="flex-1 space-y-4 overflow-y-auto px-5 py-4 [scrollbar-width:thin] sm:px-6"
+        >
+          <div className="flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs leading-relaxed text-sky-900">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
             <span>
-              目前為「訪客」狀態，請先於右上角切換為「雲林縣民」即可模擬送出。
+              <strong>體驗模式提醒：</strong>
+              目前為 UI / UX 體驗階段，您送出的內容與照片僅暫存於個人瀏覽器本地，
+              <strong>不會寫入任何伺服器或資料庫</strong>。
             </span>
           </div>
-        )}
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          <div className="flex items-center justify-between rounded-xl border border-amber-200/80 bg-amber-50/70 px-3.5 py-2.5">
+            <div className="flex items-center gap-2.5">
+              <CropAvatar size="md" />
+              <div className="text-xs">
+                <p className="font-semibold text-stone-800">
+                  本次將以{" "}
+                  <span className="font-mono text-emerald-800">
+                    {formatSerial(nextSerial)}
+                  </span>{" "}
+                  ・{NUT_AVATAR.name} 匿名發聲
+                </p>
+                <p className="text-[11px] text-stone-500">
+                  不公開個人姓名，讓焦點回到公共議題本身
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {role === "guest" && (
+            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                目前為「訪客」狀態，請先於右上角切換為「雲林縣民」即可模擬送出。
+              </span>
+            </div>
+          )}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 flex items-center gap-1 text-xs font-semibold text-stone-700">
@@ -387,23 +408,24 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
               {error}
             </p>
           )}
-
-          <div className="flex items-center justify-end gap-2 border-t border-stone-100 pt-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl px-4 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100"
-            >
-              先等等
-            </button>
-            <button
-              type="submit"
-              className="rounded-xl bg-emerald-700 px-5 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800"
-            >
-              送出發聲
-            </button>
-          </div>
         </form>
+
+        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-stone-100 bg-white px-5 py-3.5 sm:px-6">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl px-4 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100"
+          >
+            先等等
+          </button>
+          <button
+            type="submit"
+            form="create-issue-form"
+            className="rounded-xl bg-emerald-700 px-5 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800"
+          >
+            送出發聲
+          </button>
+        </div>
       </div>
     </div>
   );
