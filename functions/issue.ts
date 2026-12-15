@@ -39,11 +39,14 @@ declare class HTMLRewriter {
   transform(response: Response): Response;
 }
 
-export const onRequestGet = async (context: {
+export const onRequest = async (context: {
   request: Request;
   env: Env;
 }): Promise<Response> => {
   const { request, env } = context;
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return env.ASSETS.fetch(request);
+  }
   const assetResponse = await env.ASSETS.fetch(request);
 
   const url = new URL(request.url);
@@ -112,6 +115,7 @@ export const onRequestGet = async (context: {
 
     const headers = new Headers(transformed.headers);
     headers.set("Cache-Control", "public, max-age=60");
+    headers.set("X-Issue-OG", "dynamic");
     return new Response(transformed.body, {
       status: transformed.status,
       headers,
