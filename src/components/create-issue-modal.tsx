@@ -176,6 +176,14 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
           </button>
         </div>
 
+        <div className="mt-4 flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs leading-relaxed text-sky-900">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
+          <span>
+            <strong>體驗模式提醒：</strong>
+            本專案目前為 UI / UX 體驗階段，您送出的內容與照片僅暫存於個人瀏覽器本地，<strong>不會寫入任何伺服器或資料庫</strong>。
+          </span>
+        </div>
+
         {role === "guest" && (
           <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
