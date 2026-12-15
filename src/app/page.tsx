@@ -83,7 +83,7 @@ export default function HomePage() {
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-      {/* 頂部主舞台：排隊發聲・民意卡片 + 輕量篩選 */}
+      {/* 頂部主舞台：排隊發聲・民意卡片 + 輕量篩選 + 本週熱議焦點 */}
       <section id="issues-feed" className="space-y-4">
         {filteredIssues.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-stone-300 bg-white p-10 text-center">
@@ -161,6 +161,67 @@ export default function HomePage() {
               <ArrowUpDown className="h-3.5 w-3.5 text-stone-500" />
               {sortBy === "concerns" ? "最在乎" : "最新"}
             </button>
+          </div>
+        </div>
+
+        {/* 本週雲林熱議焦點（直接連動上方卡片） */}
+        <div className="rounded-2xl border border-stone-200/80 bg-white px-5 py-4 shadow-2xs">
+          <div className="flex items-center justify-between">
+            <p className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-stone-700">
+              <TrendingUp className="h-4 w-4 text-emerald-700" />
+              本週雲林熱議焦點（點擊快速篩選）
+            </p>
+            {category !== "全部類別" && (
+              <button
+                type="button"
+                onClick={() => setCategory("全部類別")}
+                className="text-xs font-medium text-emerald-700 hover:underline"
+              >
+                顯示全部類別
+              </button>
+            )}
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
+            {hotCategories.map((cat) => {
+              const active = category === cat.name;
+              return (
+                <button
+                  key={cat.name}
+                  type="button"
+                  onClick={() => setCategory(active ? "全部類別" : cat.name)}
+                  className={cn(
+                    "rounded-xl border p-2.5 text-left transition",
+                    active
+                      ? "border-emerald-600 bg-emerald-50/70"
+                      : "border-stone-200 bg-stone-50/60 hover:border-stone-300"
+                  )}
+                >
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="inline-flex items-center gap-1.5 font-bold text-stone-900">
+                      <CategoryIcon
+                        category={cat.name}
+                        className={cn(
+                          "h-3.5 w-3.5",
+                          active ? "text-emerald-700" : "text-stone-500"
+                        )}
+                      />
+                      {cat.name}
+                    </span>
+                    <span className="tabular-nums font-semibold text-emerald-700">
+                      {cat.pct}%
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-stone-200">
+                    <div
+                      className="h-full rounded-full bg-emerald-600 transition-all"
+                      style={{
+                        width: `${cat.pct > 0 ? Math.max(8, cat.pct) : 0}%`,
+                      }}
+                    />
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -255,65 +316,6 @@ export default function HomePage() {
               {stats.totalConcerns.toLocaleString()}
             </p>
           </div>
-        </div>
-      </section>
-
-      {/* 本週雲林熱議焦點 */}
-      <section className="rounded-2xl border border-stone-200/80 bg-white px-5 py-4 shadow-2xs">
-        <div className="flex items-center justify-between">
-          <p className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-stone-700">
-            <TrendingUp className="h-4 w-4 text-emerald-700" />
-            本週雲林熱議焦點（點擊快速篩選）
-          </p>
-          {category !== "全部類別" && (
-            <button
-              type="button"
-              onClick={() => setCategory("全部類別")}
-              className="text-xs font-medium text-emerald-700 hover:underline"
-            >
-              顯示全部類別
-            </button>
-          )}
-        </div>
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
-          {hotCategories.map((cat) => {
-            const active = category === cat.name;
-            return (
-              <button
-                key={cat.name}
-                type="button"
-                onClick={() => setCategory(active ? "全部類別" : cat.name)}
-                className={cn(
-                  "rounded-xl border p-2.5 text-left transition",
-                  active
-                    ? "border-emerald-600 bg-emerald-50/70"
-                    : "border-stone-200 bg-stone-50/60 hover:border-stone-300"
-                )}
-              >
-                <div className="flex items-center justify-between text-xs">
-                  <span className="inline-flex items-center gap-1.5 font-bold text-stone-900">
-                    <CategoryIcon
-                      category={cat.name}
-                      className={cn(
-                        "h-3.5 w-3.5",
-                        active ? "text-emerald-700" : "text-stone-500"
-                      )}
-                    />
-                    {cat.name}
-                  </span>
-                  <span className="tabular-nums font-semibold text-emerald-700">
-                    {cat.pct}%
-                  </span>
-                </div>
-                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-stone-200">
-                  <div
-                    className="h-full rounded-full bg-emerald-600 transition-all"
-                    style={{ width: `${cat.pct > 0 ? Math.max(8, cat.pct) : 0}%` }}
-                  />
-                </div>
-              </button>
-            );
-          })}
         </div>
       </section>
 
