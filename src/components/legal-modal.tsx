@@ -1,0 +1,135 @@
+"use client";
+
+import { FileText, ShieldCheck, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+export type LegalTab = "disclaimer" | "privacy";
+
+interface LegalModalProps {
+  open: boolean;
+  activeTab: LegalTab;
+  onTabChange: (tab: LegalTab) => void;
+  onClose: () => void;
+}
+
+export function LegalModal({
+  open,
+  activeTab,
+  onTabChange,
+  onClose,
+}: LegalModalProps) {
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-stone-950/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="legal-modal-title"
+    >
+      <div className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl sm:p-6">
+        <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+          <div className="flex items-center gap-2">
+            {activeTab === "disclaimer" ? (
+              <FileText className="h-5 w-5 text-emerald-700" />
+            ) : (
+              <ShieldCheck className="h-5 w-5 text-emerald-700" />
+            )}
+            <h2
+              id="legal-modal-title"
+              className="text-lg font-bold text-stone-900"
+            >
+              {activeTab === "disclaimer" ? "免責聲明" : "隱私權宣告"}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-700"
+            aria-label="關閉視窗"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* 分頁切換 */}
+        <div className="mt-4 inline-flex rounded-xl bg-stone-100 p-1">
+          <button
+            type="button"
+            onClick={() => onTabChange("disclaimer")}
+            className={cn(
+              "rounded-lg px-3.5 py-1.5 text-xs font-semibold transition",
+              activeTab === "disclaimer"
+                ? "bg-white text-emerald-800 shadow-2xs"
+                : "text-stone-600 hover:text-stone-900"
+            )}
+          >
+            免責聲明
+          </button>
+          <button
+            type="button"
+            onClick={() => onTabChange("privacy")}
+            className={cn(
+              "rounded-lg px-3.5 py-1.5 text-xs font-semibold transition",
+              activeTab === "privacy"
+                ? "bg-white text-emerald-800 shadow-2xs"
+                : "text-stone-600 hover:text-stone-900"
+            )}
+          >
+            隱私權宣告
+          </button>
+        </div>
+
+        {activeTab === "disclaimer" ? (
+          <div className="mt-4 space-y-3 text-sm leading-relaxed text-stone-700">
+            <p>
+              <strong>1. 平台性質與非官方聲明：</strong>
+              「雲林人講乎你聽」為公民參與與公共議題彙整示範平台，並非雲林縣政府或任何公部門官方網站。
+            </p>
+            <p>
+              <strong>2. 體驗階段說明：</strong>
+              本網站目前處於 UI / UX 體驗階段，頁面內之預設範例議題與數據僅供流程展示，您於體驗期間送出之任何內容皆不會寫入正式資料庫，亦不構成正式市政陳情或法律效力。
+            </p>
+            <p>
+              <strong>3. 內容責任與規範：</strong>
+              平台鼓勵理性陳述生活困擾與改善建議；禁止張貼人身攻擊、不實造謠、商業廣告、違法資訊或侵害他人權益之內容。平台管理員保留編輯、封存或移除違規內容之權利。
+            </p>
+            <p>
+              <strong>4. 外部連結與統計參考：</strong>
+              「我也在乎」統計數字僅反映平台內參與者之關注傾向，不代表正式民意調查或全體縣民立場。
+            </p>
+          </div>
+        ) : (
+          <div className="mt-4 space-y-3 text-sm leading-relaxed text-stone-700">
+            <p>
+              <strong>1. 體驗版不蒐集個人資料：</strong>
+              目前體驗版不會將任何個人資料、輸入文字或上傳圖片傳送至遠端伺服器或資料庫；您測試發聲或點擊「我也在乎」的紀錄僅暫存於您個人瀏覽器的本地儲存空間（<code className="rounded bg-stone-100 px-1 py-0.5 text-xs">localStorage</code>），清除瀏覽器資料即可完全移除。
+            </p>
+            <p>
+              <strong>2. 匿名識別機制：</strong>
+              為保護發言者並讓討論聚焦於公共議題本身，前台統一以流水號（如 <code className="rounded bg-stone-100 px-1 py-0.5 text-xs">#000001</code>）搭配「小堅果」頭像呈現，不對外公開個人真實姓名、Email 或聯絡方式。
+            </p>
+            <p>
+              <strong>3. 未來正式版資料使用原則：</strong>
+              未來串接 Google OAuth 或 LINE Login 時，僅將帳號識別碼用於防止重複點擊「我也在乎」與基本防濫用驗證，絕不將個人資料販售或提供予第三方行銷使用。
+            </p>
+            <p>
+              <strong>4. 照片上傳提醒：</strong>
+              請避免於現場照片中拍攝到車牌號碼、門牌地址、他人清楚臉部或任何可識別個人身分的資訊。
+            </p>
+          </div>
+        )}
+
+        <div className="mt-6 flex justify-end border-t border-stone-100 pt-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl bg-emerald-700 px-5 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800"
+          >
+            我了解了
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

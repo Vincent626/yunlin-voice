@@ -2,10 +2,18 @@
 
 import { useState } from "react";
 import { CreateIssueModal } from "@/components/create-issue-modal";
+import { LegalModal, type LegalTab } from "@/components/legal-modal";
 import { Navbar } from "@/components/navbar";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [createOpen, setCreateOpen] = useState(false);
+  const [legalOpen, setLegalOpen] = useState(false);
+  const [legalTab, setLegalTab] = useState<LegalTab>("disclaimer");
+
+  const openLegal = (tab: LegalTab) => {
+    setLegalTab(tab);
+    setLegalOpen(true);
+  };
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -26,13 +34,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             《市長，你給我聽好了》taipeispeaksup.org
           </a>
         </p>
-        <p className="mt-1 text-[11px] text-stone-400">
+        <div className="mt-2 flex items-center justify-center gap-3 text-xs">
+          <button
+            type="button"
+            onClick={() => openLegal("disclaimer")}
+            className="font-medium text-stone-600 underline-offset-2 hover:text-emerald-700 hover:underline"
+          >
+            免責聲明
+          </button>
+          <span className="text-stone-300">・</span>
+          <button
+            type="button"
+            onClick={() => openLegal("privacy")}
+            className="font-medium text-stone-600 underline-offset-2 hover:text-emerald-700 hover:underline"
+          >
+            隱私權宣告
+          </button>
+        </div>
+        <p className="mt-2 text-[11px] text-stone-400">
           目前為 UI / UX 體驗版（資料僅暫存於瀏覽器本地，不會寫入伺服器或資料庫）
         </p>
       </footer>
       <CreateIssueModal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
+      />
+      <LegalModal
+        open={legalOpen}
+        activeTab={legalTab}
+        onTabChange={setLegalTab}
+        onClose={() => setLegalOpen(false)}
       />
     </div>
   );
