@@ -31,9 +31,12 @@ export default function HomePage() {
     [issues]
   );
 
-  // 本週雲林熱議焦點（依類別累積在乎數排行前 4 名）
+  // 本週雲林熱議焦點（列出全部 10 大類別，依累積在乎數由高到低排序）
   const hotCategories = useMemo(() => {
     const map = new Map<string, number>();
+    for (const c of ISSUE_CATEGORIES) {
+      map.set(c, 0);
+    }
     let total = 0;
     for (const issue of activeIssues) {
       map.set(issue.category, (map.get(issue.category) ?? 0) + issue.concernsCount);
@@ -41,7 +44,6 @@ export default function HomePage() {
     }
     return Array.from(map.entries())
       .sort((a, b) => b[1] - a[1])
-      .slice(0, 4)
       .map(([name, count]) => ({
         name,
         count,
@@ -168,7 +170,7 @@ export default function HomePage() {
             </button>
           )}
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
           {hotCategories.map((cat) => {
             const active = category === cat.name;
             return (
@@ -194,7 +196,7 @@ export default function HomePage() {
                 <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-stone-200">
                   <div
                     className="h-full rounded-full bg-emerald-600 transition-all"
-                    style={{ width: `${Math.max(8, cat.pct)}%` }}
+                    style={{ width: `${cat.pct > 0 ? Math.max(8, cat.pct) : 0}%` }}
                   />
                 </div>
               </button>

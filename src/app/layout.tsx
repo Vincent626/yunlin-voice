@@ -3,7 +3,8 @@ import { AppShell } from "@/components/app-shell";
 import { VoiceProvider } from "@/components/voice-provider";
 import "./globals.css";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://yunlin-voice.pages.dev";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
