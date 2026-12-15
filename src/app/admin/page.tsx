@@ -6,10 +6,15 @@ import {
   Archive,
   CheckCircle2,
   Edit3,
+  Flag,
+  Heart,
+  ListChecks,
+  MessageSquareText,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
   Trash2,
+  Users,
 } from "lucide-react";
 import { useVoice } from "@/components/voice-provider";
 import { cn } from "@/lib/utils";
@@ -95,25 +100,37 @@ export default function AdminPage() {
       {/* Dashboard */}
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-2xl border border-stone-200 bg-white p-4">
-          <p className="text-xs text-stone-500">活躍議題數</p>
+          <p className="flex items-center gap-1 text-xs text-stone-500">
+            <MessageSquareText className="h-3.5 w-3.5" />
+            活躍議題數
+          </p>
           <p className="mt-1 text-2xl font-bold tabular-nums text-stone-900">
             {stats.totalIssues}
           </p>
         </div>
         <div className="rounded-2xl border border-stone-200 bg-white p-4">
-          <p className="text-xs text-stone-500">參與縣民數</p>
+          <p className="flex items-center gap-1 text-xs text-stone-500">
+            <Users className="h-3.5 w-3.5" />
+            參與縣民數
+          </p>
           <p className="mt-1 text-2xl font-bold tabular-nums text-stone-900">
             {stats.participantsCount.toLocaleString()}
           </p>
         </div>
         <div className="rounded-2xl border border-stone-200 bg-white p-4">
-          <p className="text-xs text-stone-500">總在乎次數</p>
+          <p className="flex items-center gap-1 text-xs text-stone-500">
+            <Heart className="h-3.5 w-3.5 text-rose-500" />
+            總在乎次數
+          </p>
           <p className="mt-1 text-2xl font-bold tabular-nums text-rose-600">
             {stats.totalConcerns.toLocaleString()}
           </p>
         </div>
         <div className="rounded-2xl border border-stone-200 bg-white p-4">
-          <p className="text-xs text-stone-500">待處理檢舉</p>
+          <p className="flex items-center gap-1 text-xs text-stone-500">
+            <Flag className="h-3.5 w-3.5 text-amber-500" />
+            待處理檢舉
+          </p>
           <p className="mt-1 text-2xl font-bold tabular-nums text-amber-600">
             {pendingReports.length}
           </p>
@@ -122,7 +139,8 @@ export default function AdminPage() {
 
       {/* 待處理檢舉 */}
       <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
-        <h2 className="text-base font-bold text-stone-900">
+        <h2 className="flex items-center gap-1.5 text-base font-bold text-stone-900">
+          <Flag className="h-4 w-4 text-amber-500" />
           檢舉通報審核（{pendingReports.length} 件待處理）
         </h2>
         {reports.length === 0 ? (
@@ -178,7 +196,10 @@ export default function AdminPage() {
 
       {/* 議題管理 */}
       <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
-        <h2 className="text-base font-bold text-stone-900">議題管理</h2>
+        <h2 className="flex items-center gap-1.5 text-base font-bold text-stone-900">
+          <ListChecks className="h-4 w-4 text-emerald-700" />
+          議題管理
+        </h2>
         <div className="mt-3 space-y-3">
           {issues.map((issue) => (
             <div

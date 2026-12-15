@@ -2,7 +2,19 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, Heart, ImagePlus, Sparkles, X } from "lucide-react";
+import {
+  AlertCircle,
+  Camera,
+  FileText,
+  Heart,
+  ImagePlus,
+  MapPin,
+  Navigation,
+  PenLine,
+  Sparkles,
+  Tag,
+  X,
+} from "lucide-react";
 import { CropAvatar, NUT_AVATAR } from "@/components/crop-avatar";
 import {
   ALLOWED_PHOTO_MIME_TYPES,
@@ -199,7 +211,8 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-stone-700">
+              <label className="mb-1 flex items-center gap-1 text-xs font-semibold text-stone-700">
+                <MapPin className="h-3.5 w-3.5 text-emerald-700" />
                 鄉鎮市 *
               </label>
               <select
@@ -216,7 +229,8 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-stone-700">
+              <label className="mb-1 flex items-center gap-1 text-xs font-semibold text-stone-700">
+                <Tag className="h-3.5 w-3.5 text-emerald-700" />
                 議題類別 *
               </label>
               <select
@@ -234,7 +248,8 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-stone-700">
+            <label className="mb-1 flex items-center gap-1 text-xs font-semibold text-stone-700">
+              <PenLine className="h-3.5 w-3.5 text-emerald-700" />
               一句話點出問題（標題）*
             </label>
             <input
@@ -286,7 +301,8 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
           )}
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-stone-700">
+            <label className="mb-1 flex items-center gap-1 text-xs font-semibold text-stone-700">
+              <Navigation className="h-3.5 w-3.5 text-stone-500" />
               具體地點／路段（選填）
             </label>
             <input
@@ -300,7 +316,8 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-stone-700">
+            <label className="mb-1 flex items-center gap-1 text-xs font-semibold text-stone-700">
+              <FileText className="h-3.5 w-3.5 text-emerald-700" />
               現況說明與改善建議 *
             </label>
             <textarea
@@ -315,7 +332,8 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
 
           <div>
             <div className="mb-1 flex items-center justify-between">
-              <label className="text-xs font-semibold text-stone-700">
+              <label className="flex items-center gap-1 text-xs font-semibold text-stone-700">
+                <Camera className="h-3.5 w-3.5 text-stone-500" />
                 現場照片（選填，最多 3 張、單張 ≤ 5MB）
               </label>
               <span className="text-[11px] text-stone-400">

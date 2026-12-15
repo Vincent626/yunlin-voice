@@ -34,7 +34,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             《市長，你給我聽好了》taipeispeaksup.org
           </a>
         </p>
-        <div className="mt-2 flex items-center justify-center gap-3 text-xs">
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-3 text-xs">
+          <button
+            type="button"
+            onClick={() => openLegal("about")}
+            className="font-medium text-stone-600 underline-offset-2 hover:text-emerald-700 hover:underline"
+          >
+            關於與開發者
+          </button>
+          <span className="text-stone-300">・</span>
           <button
             type="button"
             onClick={() => openLegal("disclaimer")}

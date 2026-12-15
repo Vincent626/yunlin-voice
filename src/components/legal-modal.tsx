@@ -1,9 +1,18 @@
 "use client";
 
-import { FileText, ShieldCheck, X } from "lucide-react";
+import {
+  Code2,
+  ExternalLink,
+  FileText,
+  HeartHandshake,
+  Info,
+  Lightbulb,
+  ShieldCheck,
+  X,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type LegalTab = "disclaimer" | "privacy";
+export type LegalTab = "about" | "disclaimer" | "privacy";
 
 interface LegalModalProps {
   open: boolean;
@@ -11,6 +20,12 @@ interface LegalModalProps {
   onTabChange: (tab: LegalTab) => void;
   onClose: () => void;
 }
+
+const TAB_TITLES: Record<LegalTab, string> = {
+  about: "關於與開發者資訊",
+  disclaimer: "免責聲明",
+  privacy: "隱私權宣告",
+};
 
 export function LegalModal({
   open,
@@ -30,7 +45,9 @@ export function LegalModal({
       <div className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl sm:p-6">
         <div className="flex items-center justify-between border-b border-stone-100 pb-3">
           <div className="flex items-center gap-2">
-            {activeTab === "disclaimer" ? (
+            {activeTab === "about" ? (
+              <Info className="h-5 w-5 text-emerald-700" />
+            ) : activeTab === "disclaimer" ? (
               <FileText className="h-5 w-5 text-emerald-700" />
             ) : (
               <ShieldCheck className="h-5 w-5 text-emerald-700" />
@@ -39,7 +56,7 @@ export function LegalModal({
               id="legal-modal-title"
               className="text-lg font-bold text-stone-900"
             >
-              {activeTab === "disclaimer" ? "免責聲明" : "隱私權宣告"}
+              {TAB_TITLES[activeTab]}
             </h2>
           </div>
           <button
@@ -53,34 +70,102 @@ export function LegalModal({
         </div>
 
         {/* 分頁切換 */}
-        <div className="mt-4 inline-flex rounded-xl bg-stone-100 p-1">
-          <button
-            type="button"
-            onClick={() => onTabChange("disclaimer")}
-            className={cn(
-              "rounded-lg px-3.5 py-1.5 text-xs font-semibold transition",
-              activeTab === "disclaimer"
-                ? "bg-white text-emerald-800 shadow-2xs"
-                : "text-stone-600 hover:text-stone-900"
-            )}
-          >
-            免責聲明
-          </button>
-          <button
-            type="button"
-            onClick={() => onTabChange("privacy")}
-            className={cn(
-              "rounded-lg px-3.5 py-1.5 text-xs font-semibold transition",
-              activeTab === "privacy"
-                ? "bg-white text-emerald-800 shadow-2xs"
-                : "text-stone-600 hover:text-stone-900"
-            )}
-          >
-            隱私權宣告
-          </button>
+        <div className="mt-4 inline-flex flex-wrap gap-1 rounded-xl bg-stone-100 p-1">
+          {(["about", "disclaimer", "privacy"] as LegalTab[]).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => onTabChange(tab)}
+              className={cn(
+                "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
+                activeTab === tab
+                  ? "bg-white text-emerald-800 shadow-2xs"
+                  : "text-stone-600 hover:text-stone-900"
+              )}
+            >
+              {tab === "about"
+                ? "關於與開發者"
+                : tab === "disclaimer"
+                ? "免責聲明"
+                : "隱私權宣告"}
+            </button>
+          ))}
         </div>
 
-        {activeTab === "disclaimer" ? (
+        {activeTab === "about" ? (
+          <div className="mt-4 space-y-3.5 text-sm leading-relaxed text-stone-700">
+            <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-3.5">
+              <p className="flex items-center gap-1.5 text-xs font-bold text-stone-900">
+                <Lightbulb className="h-4 w-4 text-amber-500" />
+                誰發想・誰製作
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
+                由關心雲林公共事務的在地發想者與開發者{" "}
+                <span className="font-semibold text-stone-800">
+                  Vincent (@Vincent626)
+                </span>{" "}
+                發起製作，期望用更溫柔、不製造對立的方式，把鄉親的生活心聲整理成看得見的公共待辦事項。
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-3.5">
+              <p className="flex items-center gap-1.5 text-xs font-bold text-stone-900">
+                <Code2 className="h-4 w-4 text-emerald-700" />
+                採用技術架構
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-medium">
+                {[
+                  "Next.js 15",
+                  "TypeScript",
+                  "Tailwind CSS",
+                  "Lucide Icons",
+                  "Cloudflare Pages",
+                  "Cloudflare D1 / R2（規劃中）",
+                ].map((tech) => (
+                  <span
+                    key={tech}
+                    className="rounded-full border border-stone-200 bg-white px-2.5 py-0.5 text-stone-700"
+                  >
+                    {tech}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5">
+              <p className="flex items-center gap-1.5 text-xs font-bold text-emerald-900">
+                <HeartHandshake className="h-4 w-4 text-emerald-700" />
+                靈感致敬
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-emerald-950/80">
+                本專案體驗設計與排隊發聲理念致敬台北公民參與專案{" "}
+                <a
+                  href="https://taipeispeaksup.org/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-0.5 font-semibold text-emerald-800 underline underline-offset-2"
+                >
+                  《市長，你給我聽好了》
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+                ，感謝其為台灣公民科技建立的簡潔示範。
+              </p>
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs">
+              <span className="font-medium text-stone-600">開源原始碼</span>
+              <a
+                href="https://github.com/Vincent626/yunlin-voice"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline"
+              >
+                github.com/Vincent626/yunlin-voice
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
+          </div>
+        ) : activeTab === "disclaimer" ? (
           <div className="mt-4 space-y-3 text-sm leading-relaxed text-stone-700">
             <p>
               <strong>1. 平台性質與非官方聲明：</strong>
@@ -103,11 +188,19 @@ export function LegalModal({
           <div className="mt-4 space-y-3 text-sm leading-relaxed text-stone-700">
             <p>
               <strong>1. 體驗版不蒐集個人資料：</strong>
-              目前體驗版不會將任何個人資料、輸入文字或上傳圖片傳送至遠端伺服器或資料庫；您測試發聲或點擊「我也在乎」的紀錄僅暫存於您個人瀏覽器的本地儲存空間（<code className="rounded bg-stone-100 px-1 py-0.5 text-xs">localStorage</code>），清除瀏覽器資料即可完全移除。
+              目前體驗版不會將任何個人資料、輸入文字或上傳圖片傳送至遠端伺服器或資料庫；您測試發聲或點擊「我也在乎」的紀錄僅暫存於您個人瀏覽器的本地儲存空間（
+              <code className="rounded bg-stone-100 px-1 py-0.5 text-xs">
+                localStorage
+              </code>
+              ），清除瀏覽器資料即可完全移除。
             </p>
             <p>
               <strong>2. 匿名識別機制：</strong>
-              為保護發言者並讓討論聚焦於公共議題本身，前台統一以流水號（如 <code className="rounded bg-stone-100 px-1 py-0.5 text-xs">#000001</code>）搭配「小堅果」頭像呈現，不對外公開個人真實姓名、Email 或聯絡方式。
+              為保護發言者並讓討論聚焦於公共議題本身，前台統一以流水號（如{" "}
+              <code className="rounded bg-stone-100 px-1 py-0.5 text-xs">
+                #000001
+              </code>
+              ）搭配「小堅果」頭像呈現，不對外公開個人真實姓名、Email 或聯絡方式。
             </p>
             <p>
               <strong>3. 未來正式版資料使用原則：</strong>

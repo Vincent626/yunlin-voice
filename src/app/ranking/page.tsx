@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Flame, MapPin } from "lucide-react";
+import { CalendarDays, Clock, Flame, MapPin, Trophy } from "lucide-react";
 import { IssueCard } from "@/components/issue-card";
 import { useVoice } from "@/components/voice-provider";
 import { cn } from "@/lib/utils";
@@ -61,21 +61,26 @@ export default function RankingPage() {
           </div>
 
           <div className="inline-flex rounded-xl bg-stone-100 p-1">
-            {(Object.keys(RANGE_LABELS) as RankingRange[]).map((r) => (
-              <button
-                key={r}
-                type="button"
-                onClick={() => setRange(r)}
-                className={cn(
-                  "rounded-lg px-3.5 py-1.5 text-xs font-semibold transition sm:text-sm",
-                  range === r
-                    ? "bg-white text-emerald-800 shadow-xs"
-                    : "text-stone-600 hover:text-stone-900"
-                )}
-              >
-                {RANGE_LABELS[r]}
-              </button>
-            ))}
+            {(Object.keys(RANGE_LABELS) as RankingRange[]).map((r) => {
+              const Icon =
+                r === "week" ? Clock : r === "month" ? CalendarDays : Trophy;
+              return (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => setRange(r)}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition sm:text-sm",
+                    range === r
+                      ? "bg-white text-emerald-800 shadow-xs"
+                      : "text-stone-600 hover:text-stone-900"
+                  )}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {RANGE_LABELS[r]}
+                </button>
+              );
+            })}
           </div>
         </div>
 
