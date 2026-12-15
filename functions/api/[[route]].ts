@@ -13,6 +13,10 @@ interface D1Database {
 interface Env {
   DB: D1Database;
   ADMIN_SECRET?: string;
+  AUTH_SECRET?: string;
+  AUTH_SALT?: string;
+  LINE_CHANNEL_ID?: string;
+  LINE_CHANNEL_SECRET?: string;
 }
 
 interface IssueRow {
@@ -128,10 +132,131 @@ async function ensureBetaUser(db: D1Database, clientId: string) {
   const safeId = clientId.slice(0, 80);
   await db
     .prepare(
-      "INSERT OR IGNORE INTO users (id, name, email, role, status) VALUES (?, ?, ?, 'user', 'active')"
+      "INSERT OR IGNORE INTO users (id, name, email, role, status, provider) VALUES (?, ?, ?, 'user', 'active', 'beta')"
     )
     .bind(safeId, "雲林縣民（封測）", `${safeId}@beta.yunlin-voice.local`)
     .run();
+}
+
+async function ensureBlindUser(
+  db: D1Database,
+  userId: string,
+  provider: string
+) {
+  await db
+    .prepare(
+      "INSERT OR IGNORE INTO users (id, name, email, role, status, provider) VALUES (?, ?, ?, 'user', 'active', ?)"
+    )
+    .bind(userId, "雲林縣民", `${userId}@blind.yunlin-voice.local`, provider)
+    .run();
+}
+
+function parseCookies(request: Request): Record<string, string> {
+  const header = request.headers.get("Cookie") || "";
+  const out: Record<string, string> = {};
+  for (const part of header.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    if (key) out[key] = decodeURIComponent(val);
+  }
+  return out;
+}
+
+function toBase64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function fromBase64Url(input: string): Uint8Array {
+  const padded = input.replace(/-/g, "+").replace(/_/g, "/") +
+    "===".slice((input.length + 3) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+async function hmacSign(message: string, secret: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sig = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(message)
+  );
+  return toBase64Url(new Uint8Array(sig));
+}
+
+async function createSessionCookie(
+  userId: string,
+  secret: string,
+  isHttps: boolean
+): Promise<string> {
+  const exp = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 7;
+  const payload = toBase64Url(
+    new TextEncoder().encode(JSON.stringify({ uid: userId, exp }))
+  );
+  const sig = await hmacSign(payload, secret);
+  const secureAttr = isHttps ? "; Secure" : "";
+  return `yl_session=${encodeURIComponent(`${payload}.${sig}`)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800${secureAttr}`;
+}
+
+function clearSessionCookie(isHttps: boolean): string {
+  const secureAttr = isHttps ? "; Secure" : "";
+  return `yl_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secureAttr}`;
+}
+
+async function getSessionUserId(
+  request: Request,
+  env: Env
+): Promise<string | null> {
+  const secret = env.AUTH_SECRET?.trim();
+  if (!secret) return null;
+  const cookies = parseCookies(request);
+  const raw = cookies.yl_session;
+  if (!raw) return null;
+  const dotIdx = raw.indexOf(".");
+  if (dotIdx === -1) return null;
+  const payload = raw.slice(0, dotIdx);
+  const sig = raw.slice(dotIdx + 1);
+  if (!payload || !sig) return null;
+  const expectedSig = await hmacSign(payload, secret);
+  if (!timingSafeEqual(sig, expectedSig)) return null;
+  try {
+    const parsed = JSON.parse(
+      new TextDecoder().decode(fromBase64Url(payload))
+    ) as { uid?: string; exp?: number };
+    if (!parsed.uid || !parsed.exp) return null;
+    if (parsed.exp <= Math.floor(Date.now() / 1000)) return null;
+    return parsed.uid;
+  } catch {
+    return null;
+  }
+}
+
+async function deriveBlindUserId(
+  salt: string,
+  provider: string,
+  sub: string
+): Promise<string> {
+  const data = new TextEncoder().encode(`${salt}:${provider}:${sub}`);
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  const hex = Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  return `auth-${hex.slice(0, 24)}`;
 }
 
 function mapIssueRow(
@@ -177,9 +302,179 @@ export const onRequest = async (context: {
   const method = request.method.toUpperCase();
 
   try {
+    // GET /api/auth/me（僅回傳是否已登入與 LINE 登入是否啟用，絕不回傳任何個資或內部 ID）
+    if (method === "GET" && path === "/auth/me") {
+      const sessionUserId = await getSessionUserId(request, env);
+      return json({
+        authenticated: Boolean(sessionUserId),
+        lineEnabled: Boolean(env.LINE_CHANNEL_ID?.trim()),
+      });
+    }
+
+    // POST /api/auth/logout
+    if (method === "POST" && path === "/auth/logout") {
+      const isHttps = url.protocol === "https:";
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "Set-Cookie": clearSessionCookie(isHttps),
+        },
+      });
+    }
+
+    // GET /api/auth/line（導向 LINE Login 授權頁，僅請求 openid 最小權限）
+    if (method === "GET" && path === "/auth/line") {
+      const channelId = env.LINE_CHANNEL_ID?.trim();
+      const channelSecret = env.LINE_CHANNEL_SECRET?.trim();
+      const authSecret = env.AUTH_SECRET?.trim();
+      const authSalt = env.AUTH_SALT?.trim();
+      if (!channelId || !channelSecret || !authSecret || !authSalt) {
+        return Response.redirect(`${url.origin}/?auth_error=not_configured`, 302);
+      }
+
+      const state = crypto.randomUUID();
+      const callbackUrl = `${url.origin}/api/auth/line/callback`;
+      const authorizeUrl = new URL("https://access.line.me/oauth2/v2.1/authorize");
+      authorizeUrl.searchParams.set("response_type", "code");
+      authorizeUrl.searchParams.set("client_id", channelId);
+      authorizeUrl.searchParams.set("redirect_uri", callbackUrl);
+      authorizeUrl.searchParams.set("state", state);
+      authorizeUrl.searchParams.set("scope", "openid");
+
+      const isHttps = url.protocol === "https:";
+      const secureAttr = isHttps ? "; Secure" : "";
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: authorizeUrl.toString(),
+          "Set-Cookie": `yl_oauth_state=${encodeURIComponent(state)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=300${secureAttr}`,
+        },
+      });
+    }
+
+    // GET /api/auth/line/callback（交換 Token 並轉為單向雜湊匿名識別碼）
+    if (method === "GET" && path === "/auth/line/callback") {
+      const channelId = env.LINE_CHANNEL_ID?.trim();
+      const channelSecret = env.LINE_CHANNEL_SECRET?.trim();
+      const authSecret = env.AUTH_SECRET?.trim();
+      const authSalt = env.AUTH_SALT?.trim();
+      const isHttps = url.protocol === "https:";
+      const secureAttr = isHttps ? "; Secure" : "";
+      const clearStateCookie = `yl_oauth_state=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secureAttr}`;
+
+      if (!channelId || !channelSecret || !authSecret || !authSalt) {
+        return new Response(null, {
+          status: 302,
+          headers: {
+            Location: `${url.origin}/?auth_error=not_configured`,
+            "Set-Cookie": clearStateCookie,
+          },
+        });
+      }
+
+      const oauthError = url.searchParams.get("error");
+      const code = url.searchParams.get("code");
+      const state = url.searchParams.get("state") || "";
+      const cookies = parseCookies(request);
+      const expectedState = cookies.yl_oauth_state || "";
+
+      if (oauthError || !code || !state || !expectedState || !timingSafeEqual(state, expectedState)) {
+        return new Response(null, {
+          status: 302,
+          headers: {
+            Location: `${url.origin}/?auth_error=cancelled`,
+            "Set-Cookie": clearStateCookie,
+          },
+        });
+      }
+
+      const callbackUrl = `${url.origin}/api/auth/line/callback`;
+      const tokenRes = await fetch("https://api.line.me/oauth2/v2.1/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          grant_type: "authorization_code",
+          code,
+          redirect_uri: callbackUrl,
+          client_id: channelId,
+          client_secret: channelSecret,
+        }),
+      });
+
+      if (!tokenRes.ok) {
+        return new Response(null, {
+          status: 302,
+          headers: {
+            Location: `${url.origin}/?auth_error=token_failed`,
+            "Set-Cookie": clearStateCookie,
+          },
+        });
+      }
+
+      const tokenData = (await tokenRes.json()) as { id_token?: string };
+      if (!tokenData.id_token) {
+        return new Response(null, {
+          status: 302,
+          headers: {
+            Location: `${url.origin}/?auth_error=no_id_token`,
+            "Set-Cookie": clearStateCookie,
+          },
+        });
+      }
+
+      const verifyRes = await fetch("https://api.line.me/oauth2/v2.1/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          id_token: tokenData.id_token,
+          client_id: channelId,
+        }),
+      });
+
+      if (!verifyRes.ok) {
+        return new Response(null, {
+          status: 302,
+          headers: {
+            Location: `${url.origin}/?auth_error=verify_failed`,
+            "Set-Cookie": clearStateCookie,
+          },
+        });
+      }
+
+      const verifyData = (await verifyRes.json()) as { sub?: string };
+      const lineSub = verifyData.sub?.trim();
+      if (!lineSub) {
+        return new Response(null, {
+          status: 302,
+          headers: {
+            Location: `${url.origin}/?auth_error=missing_sub`,
+            "Set-Cookie": clearStateCookie,
+          },
+        });
+      }
+
+      const blindUserId = await deriveBlindUserId(authSalt, "line", lineSub);
+      await ensureBlindUser(db, blindUserId, "line");
+      const sessionCookie = await createSessionCookie(
+        blindUserId,
+        authSecret,
+        isHttps
+      );
+
+      const headers = new Headers();
+      headers.set("Location", `${url.origin}/?auth=ok`);
+      headers.append("Set-Cookie", clearStateCookie);
+      headers.append("Set-Cookie", sessionCookie);
+      return new Response(null, { status: 302, headers });
+    }
+
     // GET /api/bootstrap?clientId=...（公開端點：不回傳 deleted 與 reports 與他人 clientId）
     if (method === "GET" && path === "/bootstrap") {
       const clientId = (url.searchParams.get("clientId") || "").slice(0, 80);
+      const sessionUserId = await getSessionUserId(request, env);
+      const effectiveUserId = sessionUserId || clientId;
 
       const [issuesRes, photosRes, concernsRes] = await Promise.all([
         db
@@ -192,10 +487,10 @@ export const onRequest = async (context: {
             "SELECT p.id, p.issue_id, p.url, p.sort_order FROM photos p INNER JOIN issues i ON p.issue_id = i.id WHERE i.status != 'deleted' ORDER BY p.sort_order ASC"
           )
           .all<PhotoRow>(),
-        clientId
+        effectiveUserId
           ? db
               .prepare("SELECT issue_id FROM concerns WHERE user_id = ?")
-              .bind(clientId)
+              .bind(effectiveUserId)
               .all<{ issue_id: string }>()
           : Promise.resolve({ results: [] as { issue_id: string }[] }),
       ]);
@@ -311,12 +606,14 @@ export const onRequest = async (context: {
       }
 
       // 基本防洗版速率限制：同一識別碼或同一網路位置每小時最多 5 則
+      const sessionUserId = await getSessionUserId(request, env);
+      const effectiveUserId = sessionUserId || clientId;
       const ipHash = await getClientIpHash(request);
       const recentCountRow = await db
         .prepare(
           "SELECT COUNT(*) AS cnt FROM issues WHERE (created_by = ? OR ip_hash = ?) AND created_at >= datetime('now', '-1 hour')"
         )
-        .bind(clientId, ipHash)
+        .bind(effectiveUserId, ipHash)
         .first<{ cnt: number }>();
 
       if (Number(recentCountRow?.cnt ?? 0) >= 5) {
@@ -334,7 +631,11 @@ export const onRequest = async (context: {
             .slice(0, 3)
         : [];
 
-      await ensureBetaUser(db, clientId);
+      if (sessionUserId) {
+        await ensureBlindUser(db, sessionUserId, "line");
+      } else {
+        await ensureBetaUser(db, clientId);
+      }
 
       const maxRow = await db
         .prepare("SELECT COALESCE(MAX(serial_number), 0) AS max_serial FROM issues")
@@ -356,7 +657,7 @@ export const onRequest = async (context: {
             township,
             locationDetail,
             category,
-            clientId,
+            effectiveUserId,
             ipHash,
             nowIso,
             nowIso
@@ -365,7 +666,7 @@ export const onRequest = async (context: {
           .prepare(
             "INSERT OR IGNORE INTO concerns (id, issue_id, user_id, ip_hash, created_at) VALUES (?, ?, ?, ?, ?)"
           )
-          .bind(crypto.randomUUID(), issueId, clientId, ipHash, nowIso),
+          .bind(crypto.randomUUID(), issueId, effectiveUserId, ipHash, nowIso),
       ];
 
       safePhotos.forEach((photoUrl, idx) => {
@@ -428,15 +729,21 @@ export const onRequest = async (context: {
         return json({ error: "找不到該公開議題" }, 404);
       }
 
+      const sessionUserId = await getSessionUserId(request, env);
+      const effectiveUserId = sessionUserId || clientId;
       const ipHash = await getClientIpHash(request);
 
-      await ensureBetaUser(db, clientId);
+      if (sessionUserId) {
+        await ensureBlindUser(db, sessionUserId, "line");
+      } else {
+        await ensureBetaUser(db, clientId);
+      }
 
       const existing = await db
         .prepare(
           "SELECT id FROM concerns WHERE issue_id = ? AND user_id = ?"
         )
-        .bind(issueId, clientId)
+        .bind(issueId, effectiveUserId)
         .first<{ id: string }>();
 
       if (existing) {
@@ -485,7 +792,7 @@ export const onRequest = async (context: {
             .bind(
               crypto.randomUUID(),
               issueId,
-              clientId,
+              effectiveUserId,
               ipHash,
               new Date().toISOString()
             ),
@@ -530,7 +837,14 @@ export const onRequest = async (context: {
         return json({ error: "找不到該議題" }, 404);
       }
 
-      await ensureBetaUser(db, clientId);
+      const sessionUserId = await getSessionUserId(request, env);
+      const effectiveUserId = sessionUserId || clientId;
+
+      if (sessionUserId) {
+        await ensureBlindUser(db, sessionUserId, "line");
+      } else {
+        await ensureBetaUser(db, clientId);
+      }
 
       const reportId = `report-${crypto.randomUUID().slice(0, 8)}`;
       const nowIso = new Date().toISOString();
@@ -538,7 +852,7 @@ export const onRequest = async (context: {
         .prepare(
           "INSERT INTO reports (id, issue_id, user_id, reason, status, created_at) VALUES (?, ?, ?, ?, 'pending', ?)"
         )
-        .bind(reportId, issueId, clientId, reason, nowIso)
+        .bind(reportId, issueId, effectiveUserId, reason, nowIso)
         .run();
 
       return json({ ok: true, id: reportId }, 201);

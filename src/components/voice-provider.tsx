@@ -28,9 +28,12 @@ interface VoiceContextValue {
   isHydrated: boolean;
   isD1Connected: boolean;
   isAdminVerified: boolean;
+  isAuthenticated: boolean;
+  isLineEnabled: boolean;
   setRole: (role: UserRole) => void;
   verifyAdminToken: (token: string) => Promise<{ ok: boolean; message?: string }>;
   logoutAdmin: () => void;
+  logoutLine: () => Promise<void>;
   toggleConcern: (issueId: string) => { ok: boolean; message?: string };
   createIssue: (
     input: CreateIssueInput
@@ -87,6 +90,8 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
   const [clientId, setClientId] = useState<string>("beta-anon");
   const [adminToken, setAdminToken] = useState<string>("");
   const [isAdminVerified, setIsAdminVerified] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isLineEnabled, setIsLineEnabled] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
   const [isD1Connected, setIsD1Connected] = useState(false);
 
@@ -159,6 +164,16 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const logoutLine = async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // ignore
+    }
+    setIsAuthenticated(false);
+    await loadFromD1(clientId);
+  };
+
   useEffect(() => {
     const cid = getOrCreateClientId();
     setClientId(cid);
@@ -172,6 +187,19 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
     }
 
     loadFromD1(cid).finally(async () => {
+      try {
+        const authRes = await fetch("/api/auth/me", { cache: "no-store" });
+        if (authRes.ok) {
+          const authData = (await authRes.json()) as {
+            authenticated?: boolean;
+            lineEnabled?: boolean;
+          };
+          setIsAuthenticated(Boolean(authData.authenticated));
+          setIsLineEnabled(Boolean(authData.lineEnabled));
+        }
+      } catch {
+        // ignore
+      }
       try {
         const savedToken = window.sessionStorage.getItem(ADMIN_TOKEN_KEY);
         if (savedToken) {
@@ -466,9 +494,12 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
         isHydrated,
         isD1Connected,
         isAdminVerified,
+        isAuthenticated,
+        isLineEnabled,
         setRole,
         verifyAdminToken,
         logoutAdmin,
+        logoutLine,
         toggleConcern,
         createIssue,
         updateIssue,
