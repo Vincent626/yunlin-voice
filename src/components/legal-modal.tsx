@@ -197,50 +197,88 @@ export function LegalModal({
             </div>
           </div>
         ) : activeTab === "disclaimer" ? (
-          <div className="mt-4 space-y-3 text-sm leading-relaxed text-stone-700">
-            <p>
-              <strong>1. 平台性質與非官方聲明：</strong>
-              「雲林人講乎你聽」為公民參與與公共議題彙整示範平台，並非雲林縣政府或任何公部門官方網站。
-            </p>
-            <p>
-              <strong>2. 體驗階段說明：</strong>
-              本網站目前處於 UI / UX 體驗階段，頁面內之預設範例議題與數據僅供流程展示，您於體驗期間送出之任何內容皆不會寫入正式資料庫，亦不構成正式市政陳情或法律效力。
-            </p>
-            <p>
-              <strong>3. 內容責任與規範：</strong>
-              平台鼓勵理性陳述生活困擾與改善建議；禁止張貼人身攻擊、不實造謠、商業廣告、違法資訊或侵害他人權益之內容。平台管理員保留編輯、封存或移除違規內容之權利。
-            </p>
-            <p>
-              <strong>4. 外部連結與統計參考：</strong>
-              「我也在乎」統計數字僅反映平台內參與者之關注傾向，不代表正式民意調查或全體縣民立場。
-            </p>
+          <div className="space-y-2.5 text-sm leading-relaxed text-stone-700">
+            {[
+              {
+                num: "#1",
+                title: "平台性質與非官方聲明",
+                body: "「雲林人講乎你聽」為公民參與與公共議題彙整示範平台，並非雲林縣政府或任何公部門官方網站。",
+              },
+              {
+                num: "#2",
+                title: "體驗階段說明",
+                body: "本網站目前處於 UI / UX 體驗階段，頁面內之預設範例議題與數據僅供流程展示，您於體驗期間送出之任何內容皆不會寫入正式資料庫，亦不構成正式市政陳情或法律效力。",
+              },
+              {
+                num: "#3",
+                title: "內容責任與規範",
+                body: "平台鼓勵理性陳述生活困擾與改善建議；禁止張貼人身攻擊、不實造謠、商業廣告、違法資訊或侵害他人權益之內容。平台管理員保留編輯、封存或移除違規內容之權利。",
+              },
+              {
+                num: "#4",
+                title: "外部連結與統計參考",
+                body: "「我也在乎」統計數字僅反映平台內參與者之關注傾向，不代表正式民意調查或全體縣民立場。",
+              },
+            ].map((item) => (
+              <div
+                key={item.num}
+                className="rounded-xl border border-stone-200/80 bg-stone-50/70 p-3.5"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center rounded-md bg-emerald-100 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-800">
+                    {item.num}
+                  </span>
+                  <h3 className="text-xs font-bold text-stone-900">
+                    {item.title}
+                  </h3>
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
+                  {item.body}
+                </p>
+              </div>
+            ))}
           </div>
         ) : (
-          <div className="mt-4 space-y-3 text-sm leading-relaxed text-stone-700">
-            <p>
-              <strong>1. 體驗版不蒐集個人資料：</strong>
-              目前體驗版不會將任何個人資料、輸入文字或上傳圖片傳送至遠端伺服器或資料庫；您測試發聲或點擊「我也在乎」的紀錄僅暫存於您個人瀏覽器的本地儲存空間（
-              <code className="rounded bg-stone-100 px-1 py-0.5 text-xs">
-                localStorage
-              </code>
-              ），清除瀏覽器資料即可完全移除。
-            </p>
-            <p>
-              <strong>2. 匿名識別機制：</strong>
-              為保護發言者並讓討論聚焦於公共議題本身，前台統一以流水號（如{" "}
-              <code className="rounded bg-stone-100 px-1 py-0.5 text-xs">
-                #000001
-              </code>
-              ）搭配「小堅果」頭像呈現，不對外公開個人真實姓名、Email 或聯絡方式。
-            </p>
-            <p>
-              <strong>3. 未來正式版資料使用原則：</strong>
-              未來串接 Google OAuth 或 LINE Login 時，僅將帳號識別碼用於防止重複點擊「我也在乎」與基本防濫用驗證，絕不將個人資料販售或提供予第三方行銷使用。
-            </p>
-            <p>
-              <strong>4. 照片上傳提醒：</strong>
-              請避免於現場照片中拍攝到車牌號碼、門牌地址、他人清楚臉部或任何可識別個人身分的資訊。
-            </p>
+          <div className="space-y-2.5 text-sm leading-relaxed text-stone-700">
+            {[
+              {
+                num: "#1",
+                title: "體驗版不蒐集個人資料",
+                body: "目前體驗版不會將任何個人資料、輸入文字或上傳圖片傳送至遠端伺服器或資料庫；您測試發聲或點擊「我也在乎」的紀錄僅暫存於您個人瀏覽器的本地儲存空間（localStorage），清除瀏覽器資料即可完全移除。",
+              },
+              {
+                num: "#2",
+                title: "匿名識別機制",
+                body: "為保護發言者並讓討論聚焦於公共議題本身，前台統一以流水號（如 #000001）搭配「小堅果」頭像呈現，不對外公開個人真實姓名、Email 或聯絡方式。",
+              },
+              {
+                num: "#3",
+                title: "未來正式版資料使用原則",
+                body: "未來串接 Google OAuth 或 LINE Login 時，僅將帳號識別碼用於防止重複點擊「我也在乎」與基本防濫用驗證，絕不將個人資料販售或提供予第三方行銷使用。",
+              },
+              {
+                num: "#4",
+                title: "照片上傳提醒",
+                body: "請避免於現場照片中拍攝到車牌號碼、門牌地址、他人清楚臉部或任何可識別個人身分的資訊。",
+              },
+            ].map((item) => (
+              <div
+                key={item.num}
+                className="rounded-xl border border-stone-200/80 bg-stone-50/70 p-3.5"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center rounded-md bg-emerald-100 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-800">
+                    {item.num}
+                  </span>
+                  <h3 className="text-xs font-bold text-stone-900">
+                    {item.title}
+                  </h3>
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
+                  {item.body}
+                </p>
+              </div>
+            ))}
           </div>
         )}
         </div>
