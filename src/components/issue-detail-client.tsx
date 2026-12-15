@@ -50,13 +50,13 @@ export function IssueDetailClient({ id }: { id: string }) {
     }
   };
 
-  const handleReportSubmit = (e: React.FormEvent) => {
+  const handleReportSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (reportReason.trim().length < 4) {
       setReportMsg("請簡述檢舉原因（至少 4 個字）。");
       return;
     }
-    const res = reportIssue(issue.id, reportReason);
+    const res = await reportIssue(issue.id, reportReason);
     if (!res.ok) {
       setReportMsg(res.message ?? "檢舉失敗");
       return;

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Calendar, Camera, Heart, MapPin } from "lucide-react";
 import { CropAvatar } from "@/components/crop-avatar";
 import { useVoice } from "@/components/voice-provider";
-import { cn, formatSerial } from "@/lib/utils";
+import { cn, formatSerial, getIssueHref } from "@/lib/utils";
 import type { Issue } from "@/lib/types";
 
 interface IssueCardProps {
@@ -74,7 +74,7 @@ export function IssueCard({
             )}
           </div>
 
-          <Link href={`/issues/${issue.id}`} className="mt-2.5 block">
+          <Link href={getIssueHref(issue.id)} className="mt-2.5 block">
             <h3 className="text-base font-bold leading-snug text-stone-900 group-hover:text-emerald-800 sm:text-lg">
               {issue.title}
             </h3>

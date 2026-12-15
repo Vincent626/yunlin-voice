@@ -12,6 +12,7 @@ interface D1Database {
 
 interface Env {
   DB: D1Database;
+  ADMIN_SECRET?: string;
 }
 
 interface IssueRow {
@@ -45,6 +46,46 @@ interface ReportRow {
   created_at: string;
 }
 
+const ALLOWED_TOWNSHIPS = new Set([
+  "全縣性",
+  "斗六市",
+  "斗南鎮",
+  "虎尾鎮",
+  "西螺鎮",
+  "土庫鎮",
+  "北港鎮",
+  "古坑鄉",
+  "大埤鄉",
+  "莿桐鄉",
+  "林內鄉",
+  "二崙鄉",
+  "崙背鄉",
+  "麥寮鄉",
+  "東勢鄉",
+  "褒忠鄉",
+  "臺西鄉",
+  "元長鄉",
+  "四湖鄉",
+  "口湖鄉",
+  "水林鄉",
+]);
+
+const ALLOWED_CATEGORIES = new Set([
+  "交通",
+  "環境",
+  "教育",
+  "醫療",
+  "農業",
+  "青年",
+  "觀光",
+  "治安",
+  "社福",
+  "其他",
+]);
+
+const SAFE_DATA_IMAGE_RE =
+  /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
@@ -55,6 +96,22 @@ function json(data: unknown, status = 200): Response {
   });
 }
 
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < a.length; i++) {
+    mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return mismatch === 0;
+}
+
+function isAuthorizedAdmin(request: Request, env: Env): boolean {
+  const secret = env.ADMIN_SECRET?.trim();
+  if (!secret) return false;
+  const headerToken = request.headers.get("X-Admin-Token")?.trim() ?? "";
+  return timingSafeEqual(headerToken, secret);
+}
+
 async function ensureBetaUser(db: D1Database, clientId: string) {
   const safeId = clientId.slice(0, 80);
   await db
@@ -63,6 +120,33 @@ async function ensureBetaUser(db: D1Database, clientId: string) {
     )
     .bind(safeId, "雲林縣民（封測）", `${safeId}@beta.yunlin-voice.local`)
     .run();
+}
+
+function mapIssueRow(
+  row: IssueRow,
+  fallbackSerial: number,
+  photos: { id: string; url: string; sortOrder: number }[]
+) {
+  const serial = row.serial_number ?? fallbackSerial;
+  return {
+    id: row.id,
+    serialNumber: serial,
+    title: row.title,
+    content: row.content,
+    township: row.township,
+    locationDetail: row.location_detail ?? undefined,
+    category: row.category,
+    status: row.status,
+    concernsCount: row.concerns_count,
+    weeklyConcernsCount: row.concerns_count,
+    monthlyConcernsCount: row.concerns_count,
+    createdBy: "anonymous",
+    createdByName: `#${String(serial).padStart(6, "0")}`,
+    cropAvatarId: "nut",
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    photos,
+  };
 }
 
 export const onRequest = async (context: {
@@ -81,26 +165,21 @@ export const onRequest = async (context: {
   const method = request.method.toUpperCase();
 
   try {
-    // GET /api/bootstrap?clientId=...
+    // GET /api/bootstrap?clientId=...（公開端點：不回傳 deleted 與 reports 與他人 clientId）
     if (method === "GET" && path === "/bootstrap") {
-      const clientId = url.searchParams.get("clientId") || "";
+      const clientId = (url.searchParams.get("clientId") || "").slice(0, 80);
 
-      const [issuesRes, photosRes, reportsRes, concernsRes] = await Promise.all([
+      const [issuesRes, photosRes, concernsRes] = await Promise.all([
         db
           .prepare(
-            "SELECT id, serial_number, title, content, township, location_detail, category, status, concerns_count, created_by, created_at, updated_at FROM issues ORDER BY created_at DESC"
+            "SELECT id, serial_number, title, content, township, location_detail, category, status, concerns_count, created_by, created_at, updated_at FROM issues WHERE status != 'deleted' ORDER BY created_at DESC"
           )
           .all<IssueRow>(),
         db
           .prepare(
-            "SELECT id, issue_id, url, sort_order FROM photos ORDER BY sort_order ASC"
+            "SELECT p.id, p.issue_id, p.url, p.sort_order FROM photos p INNER JOIN issues i ON p.issue_id = i.id WHERE i.status != 'deleted' ORDER BY p.sort_order ASC"
           )
           .all<PhotoRow>(),
-        db
-          .prepare(
-            "SELECT r.id, r.issue_id, i.title AS issue_title, r.reason, r.status, r.created_at FROM reports r LEFT JOIN issues i ON r.issue_id = i.id ORDER BY r.created_at DESC"
-          )
-          .all<ReportRow>(),
         clientId
           ? db
               .prepare("SELECT issue_id FROM concerns WHERE user_id = ?")
@@ -119,29 +198,61 @@ export const onRequest = async (context: {
         photosByIssue.set(p.issue_id, list);
       }
 
-      const issues = issuesRes.results.map((row, idx) => {
-        const serial =
-          row.serial_number ?? issuesRes.results.length - idx;
-        return {
-          id: row.id,
-          serialNumber: serial,
-          title: row.title,
-          content: row.content,
-          township: row.township,
-          locationDetail: row.location_detail ?? undefined,
-          category: row.category,
-          status: row.status,
-          concernsCount: row.concerns_count,
-          weeklyConcernsCount: row.concerns_count,
-          monthlyConcernsCount: row.concerns_count,
-          createdBy: row.created_by,
-          createdByName: `#${String(serial).padStart(6, "0")}`,
-          cropAvatarId: "nut",
-          createdAt: row.created_at,
-          updatedAt: row.updated_at,
-          photos: photosByIssue.get(row.id) ?? [],
-        };
+      const issues = issuesRes.results.map((row, idx) =>
+        mapIssueRow(
+          row,
+          issuesRes.results.length - idx,
+          photosByIssue.get(row.id) ?? []
+        )
+      );
+
+      return json({
+        issues,
+        concernedIds: concernsRes.results.map((c) => c.issue_id),
       });
+    }
+
+    // GET /api/admin/bootstrap（管理員端點：需 X-Admin-Token）
+    if (method === "GET" && path === "/admin/bootstrap") {
+      if (!isAuthorizedAdmin(request, env)) {
+        return json({ error: "管理員驗證失敗或未設定 ADMIN_SECRET" }, 401);
+      }
+
+      const [issuesRes, photosRes, reportsRes] = await Promise.all([
+        db
+          .prepare(
+            "SELECT id, serial_number, title, content, township, location_detail, category, status, concerns_count, created_by, created_at, updated_at FROM issues ORDER BY created_at DESC"
+          )
+          .all<IssueRow>(),
+        db
+          .prepare(
+            "SELECT id, issue_id, url, sort_order FROM photos ORDER BY sort_order ASC"
+          )
+          .all<PhotoRow>(),
+        db
+          .prepare(
+            "SELECT r.id, r.issue_id, i.title AS issue_title, r.reason, r.status, r.created_at FROM reports r LEFT JOIN issues i ON r.issue_id = i.id ORDER BY r.created_at DESC"
+          )
+          .all<ReportRow>(),
+      ]);
+
+      const photosByIssue = new Map<
+        string,
+        { id: string; url: string; sortOrder: number }[]
+      >();
+      for (const p of photosRes.results) {
+        const list = photosByIssue.get(p.issue_id) ?? [];
+        list.push({ id: p.id, url: p.url, sortOrder: p.sort_order });
+        photosByIssue.set(p.issue_id, list);
+      }
+
+      const issues = issuesRes.results.map((row, idx) =>
+        mapIssueRow(
+          row,
+          issuesRes.results.length - idx,
+          photosByIssue.get(row.id) ?? []
+        )
+      );
 
       const reports = reportsRes.results.map((r) => ({
         id: r.id,
@@ -152,11 +263,7 @@ export const onRequest = async (context: {
         createdAt: r.created_at,
       }));
 
-      return json({
-        issues,
-        concernedIds: concernsRes.results.map((c) => c.issue_id),
-        reports,
-      });
+      return json({ issues, reports });
     }
 
     // POST /api/issues
@@ -171,16 +278,48 @@ export const onRequest = async (context: {
         photos?: string[];
       };
 
-      const clientId = (body.clientId || "beta-anon").trim();
+      const clientId = (body.clientId || "beta-anon").trim().slice(0, 80);
       const title = (body.title || "").trim();
       const content = (body.content || "").trim();
       const township = (body.township || "").trim();
       const category = (body.category || "").trim();
-      const locationDetail = body.locationDetail?.trim() || null;
+      const locationDetail = body.locationDetail?.trim().slice(0, 80) || null;
 
-      if (title.length < 4 || content.length < 10 || !township || !category) {
-        return json({ error: "請完整填寫標題、內容、鄉鎮市與類別" }, 400);
+      if (title.length < 4 || title.length > 80) {
+        return json({ error: "標題長度需介於 4 至 80 字之間" }, 400);
       }
+      if (content.length < 10 || content.length > 1500) {
+        return json({ error: "內容長度需介於 10 至 1500 字之間" }, 400);
+      }
+      if (!ALLOWED_TOWNSHIPS.has(township)) {
+        return json({ error: "請選擇有效的雲林鄉鎮市" }, 400);
+      }
+      if (!ALLOWED_CATEGORIES.has(category)) {
+        return json({ error: "請選擇有效的議題類別" }, 400);
+      }
+
+      // 基本防洗版速率限制：同一識別碼每小時最多 5 則
+      const recentCountRow = await db
+        .prepare(
+          "SELECT COUNT(*) AS cnt FROM issues WHERE created_by = ? AND created_at >= datetime('now', '-1 hour')"
+        )
+        .bind(clientId)
+        .first<{ cnt: number }>();
+
+      if (Number(recentCountRow?.cnt ?? 0) >= 5) {
+        return json({ error: "發聲頻率過高，請稍候再試（每小時上限 5 則）" }, 429);
+      }
+
+      const safePhotos = Array.isArray(body.photos)
+        ? body.photos
+            .filter(
+              (u) =>
+                typeof u === "string" &&
+                u.length <= 350_000 &&
+                SAFE_DATA_IMAGE_RE.test(u)
+            )
+            .slice(0, 3)
+        : [];
 
       await ensureBetaUser(db, clientId);
 
@@ -215,12 +354,6 @@ export const onRequest = async (context: {
           .bind(crypto.randomUUID(), issueId, clientId, nowIso),
       ];
 
-      const safePhotos = Array.isArray(body.photos)
-        ? body.photos
-            .filter((u) => typeof u === "string" && u.length <= 350_000)
-            .slice(0, 3)
-        : [];
-
       safePhotos.forEach((photoUrl, idx) => {
         statements.push(
           db
@@ -247,7 +380,7 @@ export const onRequest = async (context: {
             concernsCount: 1,
             weeklyConcernsCount: 1,
             monthlyConcernsCount: 1,
-            createdBy: clientId,
+            createdBy: "anonymous",
             createdByName: `#${String(nextSerial).padStart(6, "0")}`,
             cropAvatarId: "nut",
             createdAt: nowIso,
@@ -268,9 +401,17 @@ export const onRequest = async (context: {
     if (method === "POST" && concernMatch) {
       const issueId = decodeURIComponent(concernMatch[1]);
       const body = (await request.json()) as { clientId?: string };
-      const clientId = (body.clientId || "").trim();
+      const clientId = (body.clientId || "").trim().slice(0, 80);
       if (!clientId) {
         return json({ error: "缺少 clientId" }, 400);
+      }
+
+      const targetIssue = await db
+        .prepare("SELECT id FROM issues WHERE id = ? AND status = 'active'")
+        .bind(issueId)
+        .first<{ id: string }>();
+      if (!targetIssue) {
+        return json({ error: "找不到該公開議題" }, 404);
       }
 
       await ensureBetaUser(db, clientId);
@@ -332,10 +473,18 @@ export const onRequest = async (context: {
         clientId?: string;
         reason?: string;
       };
-      const clientId = (body.clientId || "beta-anon").trim();
+      const clientId = (body.clientId || "beta-anon").trim().slice(0, 80);
       const reason = (body.reason || "").trim();
-      if (reason.length < 4) {
-        return json({ error: "請簡述檢舉原因" }, 400);
+      if (reason.length < 4 || reason.length > 300) {
+        return json({ error: "檢舉原因需介於 4 至 300 字之間" }, 400);
+      }
+
+      const targetIssue = await db
+        .prepare("SELECT id FROM issues WHERE id = ? AND status != 'deleted'")
+        .bind(issueId)
+        .first<{ id: string }>();
+      if (!targetIssue) {
+        return json({ error: "找不到該議題" }, 404);
       }
 
       await ensureBetaUser(db, clientId);
@@ -352,9 +501,13 @@ export const onRequest = async (context: {
       return json({ ok: true, id: reportId }, 201);
     }
 
-    // PATCH /api/issues/:id
+    // PATCH /api/issues/:id（需管理員驗證）
     const issuePatchMatch = path.match(/^\/issues\/([^/]+)$/);
     if (method === "PATCH" && issuePatchMatch) {
+      if (!isAuthorizedAdmin(request, env)) {
+        return json({ error: "未授權的管理操作" }, 401);
+      }
+
       const issueId = decodeURIComponent(issuePatchMatch[1]);
       const body = (await request.json()) as {
         title?: string;
@@ -371,14 +524,21 @@ export const onRequest = async (context: {
         return json({ error: "找不到議題" }, 404);
       }
 
+      const nextStatus =
+        body.status === "active" ||
+        body.status === "archived" ||
+        body.status === "deleted"
+          ? body.status
+          : existing.status;
+
       await db
         .prepare(
           "UPDATE issues SET title = ?, content = ?, status = ?, updated_at = ? WHERE id = ?"
         )
         .bind(
-          body.title?.trim() || existing.title,
-          body.content?.trim() || existing.content,
-          body.status || existing.status,
+          body.title?.trim().slice(0, 80) || existing.title,
+          body.content?.trim().slice(0, 1500) || existing.content,
+          nextStatus,
           new Date().toISOString(),
           issueId
         )
@@ -387,15 +547,23 @@ export const onRequest = async (context: {
       return json({ ok: true });
     }
 
-    // PATCH /api/reports/:id
+    // PATCH /api/reports/:id（需管理員驗證）
     const reportPatchMatch = path.match(/^\/reports\/([^/]+)$/);
     if (method === "PATCH" && reportPatchMatch) {
+      if (!isAuthorizedAdmin(request, env)) {
+        return json({ error: "未授權的管理操作" }, 401);
+      }
+
       const reportId = decodeURIComponent(reportPatchMatch[1]);
       const body = (await request.json()) as {
         status?: "pending" | "resolved" | "dismissed";
       };
-      if (!body.status) {
-        return json({ error: "缺少 status" }, 400);
+      if (
+        body.status !== "pending" &&
+        body.status !== "resolved" &&
+        body.status !== "dismissed"
+      ) {
+        return json({ error: "無效的檢舉狀態" }, 400);
       }
 
       await db

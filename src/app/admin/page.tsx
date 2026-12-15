@@ -8,7 +8,9 @@ import {
   Edit3,
   Flag,
   Heart,
+  KeyRound,
   ListChecks,
+  LogOut,
   MessageSquareText,
   RotateCcw,
   ShieldAlert,
@@ -17,7 +19,7 @@ import {
   Users,
 } from "lucide-react";
 import { useVoice } from "@/components/voice-provider";
-import { cn } from "@/lib/utils";
+import { cn, getIssueHref } from "@/lib/utils";
 import type { Issue } from "@/lib/types";
 
 export default function AdminPage() {
@@ -25,7 +27,10 @@ export default function AdminPage() {
     issues,
     reports,
     role,
-    setRole,
+    isD1Connected,
+    isAdminVerified,
+    verifyAdminToken,
+    logoutAdmin,
     stats,
     updateIssue,
     updateIssueStatus,
@@ -33,9 +38,27 @@ export default function AdminPage() {
     resetDemoData,
   } = useVoice();
 
+  const [tokenInput, setTokenInput] = useState("");
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [verifying, setVerifying] = useState(false);
+
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editContent, setEditContent] = useState("");
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const handleVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    setVerifying(true);
+    const res = await verifyAdminToken(tokenInput);
+    setVerifying(false);
+    if (!res.ok) {
+      setAuthError(res.message ?? "驗證失敗");
+      return;
+    }
+    setTokenInput("");
+  };
 
   const startEdit = (issue: Issue) => {
     setEditingId(issue.id);
@@ -43,32 +66,63 @@ export default function AdminPage() {
     setEditContent(issue.content);
   };
 
-  const saveEdit = (id: string) => {
-    updateIssue(id, { title: editTitle, content: editContent });
+  const saveEdit = async (id: string) => {
+    setActionError(null);
+    const res = await updateIssue(id, { title: editTitle, content: editContent });
+    if (!res.ok && res.message) {
+      setActionError(res.message);
+      return;
+    }
     setEditingId(null);
   };
 
   const pendingReports = reports.filter((r) => r.status === "pending");
 
-  if (role !== "admin") {
+  // 連線至 D1 時必須驗證 ADMIN_SECRET 才開放後台
+  if ((isD1Connected && !isAdminVerified) || (!isD1Connected && role !== "admin")) {
     return (
-      <main className="mx-auto max-w-2xl px-4 py-12">
-        <div className="rounded-2xl border border-stone-200 bg-white p-8 text-center shadow-xs">
-          <ShieldAlert className="mx-auto h-10 w-10 text-amber-500" />
-          <h1 className="mt-3 text-xl font-bold text-stone-900">
-            此頁面為管理後台
-          </h1>
-          <p className="mt-2 text-sm text-stone-600">
-            目前模擬身分並非「平台管理員」。您可以點擊下方按鈕切換身分以體驗管理後台功能。
-          </p>
-          <button
-            type="button"
-            onClick={() => setRole("admin")}
-            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800"
-          >
-            <ShieldCheck className="h-4 w-4" />
-            切換為「平台管理員」預覽
-          </button>
+      <main className="mx-auto max-w-md px-4 py-12">
+        <div className="rounded-2xl border border-stone-200 bg-white p-7 shadow-xs">
+          <div className="text-center">
+            <ShieldAlert className="mx-auto h-10 w-10 text-amber-500" />
+            <h1 className="mt-3 text-xl font-bold text-stone-900">
+              管理後台安全驗證
+            </h1>
+            <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
+              為確保 Cloudflare D1 資料完整性，管理員編輯、封存與刪除操作需先通過後端金鑰驗證。
+            </p>
+          </div>
+
+          <form onSubmit={handleVerify} className="mt-5 space-y-3">
+            <div>
+              <label className="mb-1 flex items-center gap-1 text-xs font-semibold text-stone-700">
+                <KeyRound className="h-3.5 w-3.5 text-emerald-700" />
+                管理員金鑰（ADMIN_SECRET）
+              </label>
+              <input
+                type="password"
+                value={tokenInput}
+                onChange={(e) => setTokenInput(e.target.value)}
+                placeholder="請輸入管理員驗證金鑰…"
+                className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
+              />
+            </div>
+
+            {authError && (
+              <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                {authError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={verifying}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              {verifying ? "驗證中…" : "驗證並進入管理後台"}
+            </button>
+          </form>
         </div>
       </main>
     );
@@ -80,22 +134,38 @@ export default function AdminPage() {
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-stone-900">
             <ShieldCheck className="h-6 w-6 text-emerald-700" />
-            管理後台（DX 模擬）
+            管理後台
           </h1>
           <p className="mt-1 text-sm text-stone-600">
             管理公共議題狀態（編輯、封存、軟刪除）與審核檢舉通報。
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={resetDemoData}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100"
-        >
-          <RotateCcw className="h-3.5 w-3.5" />
-          重設模擬資料
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={resetDemoData}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            重新同步 D1
+          </button>
+          <button
+            type="button"
+            onClick={logoutAdmin}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            登出管理員
+          </button>
+        </div>
       </div>
+
+      {actionError && (
+        <p className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
+          {actionError}
+        </p>
+      )}
 
       {/* Dashboard */}
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -154,7 +224,7 @@ export default function AdminPage() {
               >
                 <div className="min-w-0">
                   <Link
-                    href={`/issues/${rep.issueId}`}
+                    href={getIssueHref(rep.issueId)}
                     className="text-sm font-semibold text-stone-900 hover:text-emerald-700"
                   >
                     {rep.issueTitle}
@@ -168,7 +238,10 @@ export default function AdminPage() {
                     <>
                       <button
                         type="button"
-                        onClick={() => updateReportStatus(rep.id, "resolved")}
+                        onClick={async () => {
+                          const r = await updateReportStatus(rep.id, "resolved");
+                          if (!r.ok && r.message) setActionError(r.message);
+                        }}
                         className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-800"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
@@ -176,7 +249,10 @@ export default function AdminPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => updateReportStatus(rep.id, "dismissed")}
+                        onClick={async () => {
+                          const r = await updateReportStatus(rep.id, "dismissed");
+                          if (!r.ok && r.message) setActionError(r.message);
+                        }}
                         className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100"
                       >
                         忽略
@@ -279,7 +355,10 @@ export default function AdminPage() {
                     {issue.status !== "archived" ? (
                       <button
                         type="button"
-                        onClick={() => updateIssueStatus(issue.id, "archived")}
+                        onClick={async () => {
+                          const r = await updateIssueStatus(issue.id, "archived");
+                          if (!r.ok && r.message) setActionError(r.message);
+                        }}
                         className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-100"
                       >
                         <Archive className="h-3.5 w-3.5" />
@@ -288,7 +367,10 @@ export default function AdminPage() {
                     ) : (
                       <button
                         type="button"
-                        onClick={() => updateIssueStatus(issue.id, "active")}
+                        onClick={async () => {
+                          const r = await updateIssueStatus(issue.id, "active");
+                          if (!r.ok && r.message) setActionError(r.message);
+                        }}
                         className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-medium text-emerald-800"
                       >
                         恢復公開
@@ -297,7 +379,10 @@ export default function AdminPage() {
                     {issue.status !== "deleted" ? (
                       <button
                         type="button"
-                        onClick={() => updateIssueStatus(issue.id, "deleted")}
+                        onClick={async () => {
+                          const r = await updateIssueStatus(issue.id, "deleted");
+                          if (!r.ok && r.message) setActionError(r.message);
+                        }}
                         className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -306,7 +391,10 @@ export default function AdminPage() {
                     ) : (
                       <button
                         type="button"
-                        onClick={() => updateIssueStatus(issue.id, "active")}
+                        onClick={async () => {
+                          const r = await updateIssueStatus(issue.id, "active");
+                          if (!r.ok && r.message) setActionError(r.message);
+                        }}
                         className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs font-medium text-stone-700"
                       >
                         還原

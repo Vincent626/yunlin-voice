@@ -17,7 +17,7 @@ import { CategoryIcon } from "@/components/category-icon";
 import { CropAvatar, NUT_AVATAR } from "@/components/crop-avatar";
 import { formatShortDate } from "@/components/issue-card";
 import { useVoice } from "@/components/voice-provider";
-import { cn, formatSerial } from "@/lib/utils";
+import { cn, formatSerial, getIssueHref } from "@/lib/utils";
 import type { Issue } from "@/lib/types";
 
 interface IssueCarouselProps {
@@ -239,7 +239,7 @@ export function IssueCarousel({ title, subtitle, issues }: IssueCarouselProps) {
                     </span>
                   </div>
 
-                  <Link href={`/issues/${issue.id}`} className="mt-5 block">
+                  <Link href={getIssueHref(issue.id)} className="mt-5 block">
                     <h3 className="text-xl font-extrabold leading-snug tracking-tight text-white transition hover:text-emerald-200 sm:text-2xl">
                       {issue.title}
                     </h3>
@@ -257,7 +257,7 @@ export function IssueCarousel({ title, subtitle, issues }: IssueCarouselProps) {
                         {formatSerial(issue.serialNumber)}・{NUT_AVATAR.name}
                       </p>
                       <Link
-                        href={`/issues/${issue.id}`}
+                        href={getIssueHref(issue.id)}
                         className="inline-flex items-center gap-1 text-xs text-emerald-200 hover:underline"
                       >
                         查看完整內容

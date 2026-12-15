@@ -18,6 +18,7 @@ import type {
 
 const CLIENT_ID_KEY = "yunlin-voice-beta-client-id";
 const ROLE_KEY = "yunlin-voice-beta-role";
+const ADMIN_TOKEN_KEY = "yunlin-voice-admin-token";
 
 interface VoiceContextValue {
   issues: Issue[];
@@ -26,7 +27,10 @@ interface VoiceContextValue {
   role: UserRole;
   isHydrated: boolean;
   isD1Connected: boolean;
+  isAdminVerified: boolean;
   setRole: (role: UserRole) => void;
+  verifyAdminToken: (token: string) => Promise<{ ok: boolean; message?: string }>;
+  logoutAdmin: () => void;
   toggleConcern: (issueId: string) => { ok: boolean; message?: string };
   createIssue: (
     input: CreateIssueInput
@@ -39,10 +43,19 @@ interface VoiceContextValue {
         "title" | "content" | "township" | "category" | "locationDetail" | "status"
       >
     >
-  ) => void;
-  updateIssueStatus: (issueId: string, status: IssueStatus) => void;
-  reportIssue: (issueId: string, reason: string) => { ok: boolean; message?: string };
-  updateReportStatus: (reportId: string, status: ReportStatus) => void;
+  ) => Promise<{ ok: boolean; message?: string }>;
+  updateIssueStatus: (
+    issueId: string,
+    status: IssueStatus
+  ) => Promise<{ ok: boolean; message?: string }>;
+  reportIssue: (
+    issueId: string,
+    reason: string
+  ) => Promise<{ ok: boolean; message?: string }>;
+  updateReportStatus: (
+    reportId: string,
+    status: ReportStatus
+  ) => Promise<{ ok: boolean; message?: string }>;
   resetDemoData: () => void;
   stats: {
     totalIssues: number;
@@ -72,6 +85,8 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
   const [reports, setReports] = useState<IssueReport[]>(INITIAL_REPORTS);
   const [role, setRoleState] = useState<UserRole>("user");
   const [clientId, setClientId] = useState<string>("beta-anon");
+  const [adminToken, setAdminToken] = useState<string>("");
+  const [isAdminVerified, setIsAdminVerified] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
   const [isD1Connected, setIsD1Connected] = useState(false);
 
@@ -85,7 +100,6 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
       const data = (await res.json()) as {
         issues?: Issue[];
         concernedIds?: string[];
-        reports?: IssueReport[];
       };
       if (Array.isArray(data.issues)) {
         setIssues(data.issues);
@@ -93,13 +107,55 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
       if (Array.isArray(data.concernedIds)) {
         setConcernedIds(data.concernedIds);
       }
-      if (Array.isArray(data.reports)) {
-        setReports(data.reports);
-      }
       setIsD1Connected(true);
       return true;
     } catch {
       return false;
+    }
+  };
+
+  const verifyAdminToken = async (token: string) => {
+    const trimmed = token.trim();
+    if (!trimmed) {
+      return { ok: false, message: "請輸入管理員驗證金鑰" };
+    }
+
+    try {
+      const res = await fetch("/api/admin/bootstrap", {
+        headers: { "X-Admin-Token": trimmed },
+        cache: "no-store",
+      });
+      if (!res.ok) {
+        return { ok: false, message: "金鑰錯誤或未授權" };
+      }
+      const data = (await res.json()) as {
+        issues?: Issue[];
+        reports?: IssueReport[];
+      };
+      if (Array.isArray(data.issues)) setIssues(data.issues);
+      if (Array.isArray(data.reports)) setReports(data.reports);
+      setAdminToken(trimmed);
+      setIsAdminVerified(true);
+      setRoleState("admin");
+      try {
+        window.sessionStorage.setItem(ADMIN_TOKEN_KEY, trimmed);
+      } catch {
+        // ignore
+      }
+      return { ok: true };
+    } catch {
+      return { ok: false, message: "無法連線至管理員驗證 API" };
+    }
+  };
+
+  const logoutAdmin = () => {
+    setAdminToken("");
+    setIsAdminVerified(false);
+    setRoleState("user");
+    try {
+      window.sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+    } catch {
+      // ignore
     }
   };
 
@@ -115,9 +171,18 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
       // ignore
     }
 
-    loadFromD1(cid).finally(() => {
+    loadFromD1(cid).finally(async () => {
+      try {
+        const savedToken = window.sessionStorage.getItem(ADMIN_TOKEN_KEY);
+        if (savedToken) {
+          await verifyAdminToken(savedToken);
+        }
+      } catch {
+        // ignore
+      }
       setIsHydrated(true);
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const setRole = (nextRole: UserRole) => {
@@ -182,7 +247,8 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
           );
         })
         .catch(() => {
-          // keep optimistic state
+          // revert optimistic update on network error
+          loadFromD1(clientId);
         });
     }
 
@@ -225,7 +291,7 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    // Fallback when running pure `next dev` locally without Pages Functions
+    // Local `next dev` fallback
     const nowIso = new Date().toISOString();
     const id = `issue-${Date.now()}`;
     const nextSerial =
@@ -258,7 +324,7 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
     return { ok: true, issue: newIssue };
   };
 
-  const updateIssue = (
+  const updateIssue = async (
     issueId: string,
     patch: Partial<
       Pick<
@@ -267,6 +333,25 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
       >
     >
   ) => {
+    if (isD1Connected) {
+      try {
+        const res = await fetch(`/api/issues/${encodeURIComponent(issueId)}`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Admin-Token": adminToken,
+          },
+          body: JSON.stringify(patch),
+        });
+        if (!res.ok) {
+          const err = (await res.json()) as { error?: string };
+          return { ok: false, message: err.error ?? "更新失敗，請重新驗證管理員" };
+        }
+      } catch {
+        return { ok: false, message: "網路連線失敗" };
+      }
+    }
+
     setIssues((prev) =>
       prev.map((issue) =>
         issue.id === issueId
@@ -274,26 +359,38 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
           : issue
       )
     );
-
-    if (isD1Connected) {
-      fetch(`/api/issues/${encodeURIComponent(issueId)}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(patch),
-      }).catch(() => {});
-    }
+    return { ok: true };
   };
 
   const updateIssueStatus = (issueId: string, status: IssueStatus) => {
-    updateIssue(issueId, { status });
+    return updateIssue(issueId, { status });
   };
 
-  const reportIssue = (issueId: string, reason: string) => {
+  const reportIssue = async (issueId: string, reason: string) => {
     if (role === "guest") {
       return { ok: false, message: "請先切換為「雲林縣民」再進行檢舉。" };
     }
     const target = issues.find((i) => i.id === issueId);
     if (!target) return { ok: false, message: "找不到該議題" };
+
+    if (isD1Connected) {
+      try {
+        const res = await fetch(
+          `/api/issues/${encodeURIComponent(issueId)}/report`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ clientId, reason: reason.trim() }),
+          }
+        );
+        if (!res.ok) {
+          const err = (await res.json()) as { error?: string };
+          return { ok: false, message: err.error ?? "通報失敗" };
+        }
+      } catch {
+        return { ok: false, message: "網路連線失敗" };
+      }
+    }
 
     const newReport: IssueReport = {
       id: `report-${Date.now()}`,
@@ -305,32 +402,41 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
     };
     setReports((prev) => [newReport, ...prev]);
 
-    if (isD1Connected) {
-      fetch(`/api/issues/${encodeURIComponent(issueId)}/report`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ clientId, reason: reason.trim() }),
-      }).catch(() => {});
-    }
-
     return { ok: true };
   };
 
-  const updateReportStatus = (reportId: string, status: ReportStatus) => {
+  const updateReportStatus = async (reportId: string, status: ReportStatus) => {
+    if (isD1Connected) {
+      try {
+        const res = await fetch(`/api/reports/${encodeURIComponent(reportId)}`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Admin-Token": adminToken,
+          },
+          body: JSON.stringify({ status }),
+        });
+        if (!res.ok) {
+          const err = (await res.json()) as { error?: string };
+          return { ok: false, message: err.error ?? "操作失敗" };
+        }
+      } catch {
+        return { ok: false, message: "網路連線失敗" };
+      }
+    }
+
     setReports((prev) =>
       prev.map((r) => (r.id === reportId ? { ...r, status } : r))
     );
-    if (isD1Connected) {
-      fetch(`/api/reports/${encodeURIComponent(reportId)}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
-      }).catch(() => {});
-    }
+    return { ok: true };
   };
 
   const resetDemoData = () => {
-    loadFromD1(clientId);
+    if (isAdminVerified && adminToken) {
+      verifyAdminToken(adminToken);
+    } else {
+      loadFromD1(clientId);
+    }
   };
 
   const activeIssues = issues.filter((i) => i.status === "active");
@@ -349,7 +455,10 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
         role,
         isHydrated,
         isD1Connected,
+        isAdminVerified,
         setRole,
+        verifyAdminToken,
+        logoutAdmin,
         toggleConcern,
         createIssue,
         updateIssue,
