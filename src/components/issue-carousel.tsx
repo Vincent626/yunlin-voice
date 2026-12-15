@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -31,11 +31,11 @@ interface IssueCarouselProps {
 const AUTO_ADVANCE_MS = 6000;
 
 const IDLE_RIPPLE_SPOTS = [
-  { left: "84%", top: "20%" },
-  { left: "18%", top: "74%" },
-  { left: "78%", top: "76%" },
-  { left: "24%", top: "22%" },
-  { left: "54%", top: "18%" },
+  { xPct: 84, yPct: 22 },
+  { xPct: 18, yPct: 74 },
+  { xPct: 78, yPct: 76 },
+  { xPct: 24, yPct: 24 },
+  { xPct: 54, yPct: 20 },
 ] as const;
 
 export function IssueCarousel({
@@ -48,9 +48,9 @@ export function IssueCarousel({
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
-  const [cursorPos, setCursorPos] = useState<{ x: number; y: number } | null>(
-    null
-  );
+
+  const rippleRef = useRef<HTMLDivElement | null>(null);
+  const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (activeIndex >= issues.length) {
@@ -91,6 +91,52 @@ export function IssueCarousel({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [goPrev, goNext]);
+
+  // 切換卡片時將聲波重設到該卡片的柔和預設位置（不觸發多餘重繪）
+  const resetRippleToIdle = useCallback(
+    (cardEl?: HTMLElement | null) => {
+      const ripple = rippleRef.current;
+      if (!ripple) return;
+      const spot = IDLE_RIPPLE_SPOTS[activeIndex % IDLE_RIPPLE_SPOTS.length];
+      if (cardEl) {
+        const x = (cardEl.clientWidth * spot.xPct) / 100;
+        const y = (cardEl.clientHeight * spot.yPct) / 100;
+        ripple.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+      } else {
+        ripple.style.transform = `translate3d(280px, 80px, 0) translate(-50%, -50%)`;
+      }
+    },
+    [activeIndex]
+  );
+
+  useEffect(() => {
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    const ripple = rippleRef.current;
+    const cardEl = ripple?.parentElement ?? null;
+    resetRippleToIdle(cardEl);
+  }, [activeIndex, resetRippleToIdle]);
+
+  const handleCardMouseMove = useCallback(
+    (e: React.MouseEvent<HTMLElement>) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      rafRef.current = requestAnimationFrame(() => {
+        if (rippleRef.current) {
+          rippleRef.current.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+        }
+      });
+    },
+    []
+  );
+
+  const handleCardMouseLeave = useCallback(
+    (e: React.MouseEvent<HTMLElement>) => {
+      resetRippleToIdle(e.currentTarget);
+    },
+    [resetRippleToIdle]
+  );
 
   if (isLoading) {
     return (
@@ -264,20 +310,8 @@ export function IssueCarousel({
             return (
               <article
                 key={issue.id}
-                onMouseMove={
-                  isFront
-                    ? (e) => {
-                        const rect = e.currentTarget.getBoundingClientRect();
-                        setCursorPos({
-                          x: e.clientX - rect.left,
-                          y: e.clientY - rect.top,
-                        });
-                      }
-                    : undefined
-                }
-                onMouseLeave={
-                  isFront ? () => setCursorPos(null) : undefined
-                }
+                onMouseMove={isFront ? handleCardMouseMove : undefined}
+                onMouseLeave={isFront ? handleCardMouseLeave : undefined}
                 style={{
                   background: theme.cardGradient,
                   transform: `translateY(${offset * 14}px) scale(${
@@ -309,32 +343,22 @@ export function IssueCarousel({
 
                 <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-white/10 blur-2xl" />
 
-                {/* 音波擴散視覺效果（隨滑鼠移動或依卡片隨機位置） */}
+                {/* 音波擴散視覺效果（GPU translate3d 零重繪跟隨游標） */}
                 {isFront && (
                   <div
+                    ref={rippleRef}
                     aria-hidden="true"
-                    style={
-                      cursorPos
-                        ? {
-                            left: `${cursorPos.x}px`,
-                            top: `${cursorPos.y}px`,
-                            transform: "translate(-50%, -50%)",
-                          }
-                        : {
-                            left: IDLE_RIPPLE_SPOTS[
-                              safeIndex % IDLE_RIPPLE_SPOTS.length
-                            ].left,
-                            top: IDLE_RIPPLE_SPOTS[
-                              safeIndex % IDLE_RIPPLE_SPOTS.length
-                            ].top,
-                            transform: "translate(-50%, -50%)",
-                          }
-                    }
-                    className="pointer-events-none absolute flex h-44 w-44 items-center justify-center transition-[left,top] duration-150 ease-out"
+                    style={{
+                      left: 0,
+                      top: 0,
+                      transform: "translate3d(280px, 80px, 0) translate(-50%, -50%)",
+                      willChange: "transform",
+                    }}
+                    className="pointer-events-none absolute flex h-44 w-44 items-center justify-center"
                   >
                     <span className="animate-soundwave-ring absolute h-20 w-20 rounded-full border border-emerald-300/35" />
                     <span
-                      className="animate-soundwave-ring absolute h-20 w-20 rounded-full border border-emerald-200/30"
+                      className="animate-soundwave-ring absolute h-20 w-20 rounded-full border border-emerald-200/25"
                       style={{ animationDelay: "1.1s" }}
                     />
                     <span

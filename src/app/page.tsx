@@ -143,29 +143,6 @@ export default function HomePage() {
           </div>
         </div>
 
-        {!isHydrated ? (
-          <IssueCarousel
-            title="排隊發聲・民意卡片"
-            issues={[]}
-            isLoading
-          />
-        ) : filteredIssues.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-stone-300 bg-white p-10 text-center">
-            <p className="text-sm font-medium text-stone-700">
-              找不到符合條件的議題
-            </p>
-            <p className="mt-1 text-xs text-stone-500">
-              試試看放寬篩選條件，或直接點擊「我要發聲」提出這個議題！
-            </p>
-          </div>
-        ) : (
-          <IssueCarousel
-            title="排隊發聲・民意卡片"
-            subtitle={`共 ${filteredIssues.length} 則鄉親心聲・切換下一位或點 ❤️ 表達在乎`}
-            issues={filteredIssues}
-          />
-        )}
-
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
@@ -227,6 +204,29 @@ export default function HomePage() {
             </button>
           </div>
         </div>
+
+        {!isHydrated ? (
+          <IssueCarousel
+            title="排隊發聲・民意卡片"
+            issues={[]}
+            isLoading
+          />
+        ) : filteredIssues.length === 0 ? (
+          <div className="rounded-3xl border border-dashed border-stone-300 bg-white p-10 text-center">
+            <p className="text-sm font-medium text-stone-700">
+              找不到符合條件的議題
+            </p>
+            <p className="mt-1 text-xs text-stone-500">
+              試試看放寬篩選條件，或直接點擊「我要發聲」提出這個議題！
+            </p>
+          </div>
+        ) : (
+          <IssueCarousel
+            title="排隊發聲・民意卡片"
+            subtitle={`共 ${filteredIssues.length} 則鄉親心聲・切換下一位或點 ❤️ 表達在乎`}
+            issues={filteredIssues}
+          />
+        )}
       </section>
 
       {/* 雲林民意溫度計 Hero */}
