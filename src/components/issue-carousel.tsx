@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -8,7 +8,12 @@ import {
   ChevronRight,
   Heart,
   MapPin,
+  Mic,
+  Pause,
+  Play,
+  Users,
 } from "lucide-react";
+import { CategoryIcon } from "@/components/category-icon";
 import { CropAvatar, NUT_AVATAR } from "@/components/crop-avatar";
 import { formatShortDate } from "@/components/issue-card";
 import { useVoice } from "@/components/voice-provider";
@@ -28,25 +33,38 @@ const CARD_THEMES = [
   "from-slate-900 via-stone-900 to-emerald-900",
 ] as const;
 
+const AUTO_ADVANCE_MS = 6000;
+
 export function IssueCarousel({ title, subtitle, issues }: IssueCarouselProps) {
   const { concernedIds, toggleConcern } = useVoice();
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
 
-  // 篩選條件改變時確保索引不超出範圍
   useEffect(() => {
     if (activeIndex >= issues.length) {
       setActiveIndex(0);
     }
   }, [issues.length, activeIndex]);
 
-  const goPrev = () => {
+  const goPrev = useCallback(() => {
+    if (issues.length <= 1) return;
     setActiveIndex((prev) => (prev - 1 + issues.length) % issues.length);
-  };
+  }, [issues.length]);
 
-  const goNext = () => {
+  const goNext = useCallback(() => {
+    if (issues.length <= 1) return;
     setActiveIndex((prev) => (prev + 1) % issues.length);
-  };
+  }, [issues.length]);
 
+  // 自動排隊輪播（滑鼠懸停或手動暫停時停止倒數）
+  useEffect(() => {
+    if (issues.length <= 1 || isPaused || isHovered) return;
+    const timer = window.setInterval(goNext, AUTO_ADVANCE_MS);
+    return () => window.clearInterval(timer);
+  }, [issues.length, isPaused, isHovered, goNext]);
+
+  // 鍵盤左右鍵切換
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (
@@ -61,14 +79,15 @@ export function IssueCarousel({ title, subtitle, issues }: IssueCarouselProps) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  });
+  }, [goPrev, goNext]);
 
   if (issues.length === 0) return null;
 
   const safeIndex = Math.min(activeIndex, issues.length - 1);
   const remainingQueue = Math.max(0, issues.length - 1 - safeIndex);
+  const currentIssue = issues[safeIndex];
 
-  // 最多顯示前景 1 張 + 後方排隊 2 張，做出錯層堆疊效果
+  // 前景 1 張 + 後方排隊 2 張做錯層堆疊
   const visibleLayers = [2, 1, 0]
     .map((offset) => {
       const idx = safeIndex + offset;
@@ -79,14 +98,23 @@ export function IssueCarousel({ title, subtitle, issues }: IssueCarouselProps) {
       Boolean(item)
     );
 
-  const currentIssue = issues[safeIndex];
+  // 接下來排隊中的 4 位鄉親預覽
+  const upcomingQueue = issues
+    .map((issue, idx) => ({ issue, idx }))
+    .filter(({ idx }) => idx !== safeIndex)
+    .slice(0, 4);
 
   return (
-    <section className="space-y-4">
+    <section
+      className="space-y-4"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
       <div className="flex flex-wrap items-end justify-between gap-3 px-1">
         <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-lg font-bold tracking-tight text-stone-900 sm:text-xl">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="flex items-center gap-1.5 text-lg font-bold tracking-tight text-stone-900 sm:text-xl">
+              <Mic className="h-5 w-5 text-emerald-700" />
               {title}
             </h2>
             <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-emerald-800">
@@ -100,7 +128,27 @@ export function IssueCarousel({ title, subtitle, issues }: IssueCarouselProps) {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          {issues.length > 1 && (
+            <button
+              type="button"
+              onClick={() => setIsPaused((p) => !p)}
+              aria-label={isPaused ? "繼續自動輪播" : "暫停自動輪播"}
+              className="inline-flex h-9 items-center gap-1 rounded-full border border-stone-200 bg-white px-3 text-xs font-medium text-stone-600 shadow-2xs transition hover:bg-stone-50"
+            >
+              {isPaused ? (
+                <>
+                  <Play className="h-3.5 w-3.5 text-emerald-700" />
+                  <span className="hidden sm:inline">繼續</span>
+                </>
+              ) : (
+                <>
+                  <Pause className="h-3.5 w-3.5 text-stone-500" />
+                  <span className="hidden sm:inline">暫停</span>
+                </>
+              )}
+            </button>
+          )}
           <button
             type="button"
             onClick={goPrev}
@@ -124,9 +172,9 @@ export function IssueCarousel({ title, subtitle, issues }: IssueCarouselProps) {
         </div>
       </div>
 
-      {/* 排隊堆疊單卡舞台 */}
+      {/* 排隊發聲舞台 */}
       <div className="relative pb-6">
-        <div className="relative mx-auto min-h-[300px] sm:min-h-[320px]">
+        <div className="relative mx-auto min-h-[310px] sm:min-h-[330px]">
           {visibleLayers.map(({ issue, idx, offset }) => {
             const isFront = offset === 0;
             const isConcerned = concernedIds.includes(issue.id);
@@ -142,30 +190,49 @@ export function IssueCarousel({ title, subtitle, issues }: IssueCarouselProps) {
                   zIndex: 30 - offset * 10,
                 }}
                 className={cn(
-                  "flex flex-col justify-between rounded-3xl bg-gradient-to-br p-6 text-white shadow-xl transition-all duration-300 ease-out sm:p-8",
+                  "flex flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br p-6 text-white shadow-xl transition-all duration-300 ease-out sm:p-8",
                   gradient,
                   isFront
                     ? "relative opacity-100"
                     : "pointer-events-none absolute inset-x-0 top-0 select-none opacity-65"
                 )}
               >
+                {/* 頂部自動輪播進度條 */}
+                {isFront && issues.length > 1 && (
+                  <div className="absolute inset-x-0 top-0 h-1 bg-white/10">
+                    <div
+                      key={`${issue.id}-${isPaused || isHovered}`}
+                      className={cn(
+                        "h-full bg-emerald-400",
+                        isPaused || isHovered ? "w-0" : "w-full transition-all duration-[6000ms] ease-linear"
+                      )}
+                      style={{
+                        animation:
+                          isPaused || isHovered
+                            ? "none"
+                            : `queueProgress ${AUTO_ADVANCE_MS}ms linear forwards`,
+                      }}
+                    />
+                  </div>
+                )}
+
                 <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-white/10 blur-2xl" />
 
                 <div className="relative z-10">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 font-semibold backdrop-blur-xs">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-2.5 py-1 font-semibold text-emerald-200">
+                        <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+                        正在發聲中・{formatSerial(issue.serialNumber)}
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 font-semibold backdrop-blur-xs">
                         <MapPin className="h-3 w-3" />
                         {issue.township}
                       </span>
-                      <span className="rounded-full bg-white/10 px-3 py-1 font-medium text-stone-100">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 font-medium text-stone-100">
+                        <CategoryIcon category={issue.category} className="h-3 w-3" />
                         {issue.category}
                       </span>
-                      {issue.locationDetail && (
-                        <span className="hidden rounded-full bg-black/20 px-2.5 py-1 text-[11px] text-stone-200 sm:inline">
-                          {issue.locationDetail}
-                        </span>
-                      )}
                     </div>
                     <span className="text-xs text-white/70">
                       {formatShortDate(issue.createdAt)}
@@ -229,27 +296,42 @@ export function IssueCarousel({ title, subtitle, issues }: IssueCarouselProps) {
         </div>
       </div>
 
-      {/* 排隊進度點 */}
-      {issues.length > 1 && (
-        <div className="flex items-center justify-center gap-1.5">
-          {issues.map((issue, idx) => (
-            <button
-              key={issue.id}
-              type="button"
-              onClick={() => setActiveIndex(idx)}
-              aria-label={`切換到第 ${idx + 1} 則議題`}
-              className={cn(
-                "h-2 rounded-full transition-all",
-                idx === safeIndex
-                  ? "w-6 bg-emerald-700"
-                  : "w-2 bg-stone-300 hover:bg-stone-400"
-              )}
-            />
-          ))}
+      {/* 接下來排隊等候列 */}
+      {upcomingQueue.length > 0 && (
+        <div className="rounded-2xl border border-stone-200/80 bg-white px-4 py-3 shadow-2xs">
+          <p className="flex items-center gap-1.5 text-[11px] font-bold text-stone-500">
+            <Users className="h-3.5 w-3.5 text-emerald-700" />
+            接下來排隊中的鄉親（點擊切換觀看）
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {upcomingQueue.map(({ issue, idx }) => (
+              <button
+                key={issue.id}
+                type="button"
+                onClick={() => setActiveIndex(idx)}
+                className="inline-flex items-center gap-2 rounded-full border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:border-emerald-600 hover:bg-emerald-50"
+              >
+                <CropAvatar size="sm" />
+                <span className="font-mono font-semibold text-emerald-800">
+                  {formatSerial(issue.serialNumber)}
+                </span>
+                <span className="text-stone-500">{issue.township}</span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
-      {/* 保留當前顯示中的議題連結提示（無障礙） */}
+      <style jsx>{`
+        @keyframes queueProgress {
+          from {
+            width: 0%;
+          }
+          to {
+            width: 100%;
+          }
+        }
+      `}</style>
       <span className="sr-only">{currentIssue.title}</span>
     </section>
   );

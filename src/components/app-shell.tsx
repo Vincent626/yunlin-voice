@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CreateIssueModal } from "@/components/create-issue-modal";
 import { LegalModal, type LegalTab } from "@/components/legal-modal";
 import { Navbar } from "@/components/navbar";
+import { ScrollToTop } from "@/components/scroll-to-top";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [createOpen, setCreateOpen] = useState(false);
@@ -73,6 +74,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         onTabChange={setLegalTab}
         onClose={() => setLegalOpen(false)}
       />
+      <ScrollToTop />
     </div>
   );
 }

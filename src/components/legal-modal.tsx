@@ -101,9 +101,15 @@ export function LegalModal({
               </p>
               <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
                 由關心雲林公共事務的在地發想者與開發者{" "}
-                <span className="font-semibold text-stone-800">
-                  Vincent (@Vincent626)
-                </span>{" "}
+                <a
+                  href="https://www.threads.com/@momocai0626"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-0.5 font-semibold text-emerald-700 underline underline-offset-2"
+                >
+                  MomoCai
+                  <ExternalLink className="h-3 w-3" />
+                </a>{" "}
                 發起製作，期望用更溫柔、不製造對立的方式，把鄉親的生活心聲整理成看得見的公共待辦事項。
               </p>
             </div>
@@ -152,17 +158,31 @@ export function LegalModal({
               </p>
             </div>
 
-            <div className="flex items-center justify-between rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs">
-              <span className="font-medium text-stone-600">開源原始碼</span>
-              <a
-                href="https://github.com/Vincent626/yunlin-voice"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline"
-              >
-                github.com/Vincent626/yunlin-voice
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
+            <div className="space-y-2 rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-medium text-stone-600">作者 Threads（脆）</span>
+                <a
+                  href="https://www.threads.com/@momocai0626"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline"
+                >
+                  MomoCai (@momocai0626)
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+              <div className="flex items-center justify-between border-t border-stone-100 pt-2">
+                <span className="font-medium text-stone-600">開源原始碼</span>
+                <a
+                  href="https://github.com/Vincent626/yunlin-voice"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline"
+                >
+                  github.com/Vincent626/yunlin-voice
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
             </div>
           </div>
         ) : activeTab === "disclaimer" ? (
