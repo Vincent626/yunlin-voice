@@ -84,7 +84,7 @@ export function IssueCard({
           </Link>
 
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-stone-500">
-            <span className="font-mono text-[11px] font-semibold text-emerald-800">
+            <span className="font-mono text-[0.6875rem] font-semibold text-emerald-800">
               {formatSerial(issue.serialNumber)}
             </span>
             <CropAvatar
@@ -124,7 +124,7 @@ export function IssueCard({
             )}
           />
           <span className="mt-1 tabular-nums">{displayCount}</span>
-          <span className="text-[10px] font-normal text-stone-500">
+          <span className="text-[0.625rem] font-normal text-stone-500">
             {isConcerned ? "已在乎" : "我也在乎"}
           </span>
         </button>

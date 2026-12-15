@@ -60,7 +60,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             隱私權宣告
           </button>
         </div>
-        <p className="mt-2 text-[11px] text-stone-400">
+        <p className="mt-2 text-[0.6875rem] text-stone-400">
           目前為公開封測階段・您的每一則發聲與在乎都會真實累積呈現
         </p>
       </footer>

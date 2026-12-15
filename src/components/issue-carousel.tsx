@@ -320,7 +320,7 @@ export function IssueCarousel({ title, subtitle, issues }: IssueCarouselProps) {
       {/* 接下來排隊等候列 */}
       {upcomingQueue.length > 0 && (
         <div className="rounded-2xl border border-stone-200/80 bg-white px-4 py-3 shadow-2xs">
-          <p className="flex items-center gap-1.5 text-[11px] font-bold text-stone-500">
+          <p className="flex items-center gap-1.5 text-[0.6875rem] font-bold text-stone-500">
             <Users className="h-3.5 w-3.5 text-emerald-700" />
             接下來排隊中的鄉親（點擊切換觀看）
           </p>

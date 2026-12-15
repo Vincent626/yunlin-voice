@@ -249,7 +249,7 @@ export default function HomePage() {
         {/* 精簡四格民意溫度計 */}
         <div className="mt-6 grid grid-cols-2 gap-2.5 border-t border-stone-100 pt-5 sm:grid-cols-4">
           <div className="rounded-2xl bg-stone-50 px-4 py-3">
-            <p className="flex items-center gap-1 text-[11px] font-medium text-stone-500">
+            <p className="flex items-center gap-1 text-[0.6875rem] font-medium text-stone-500">
               <MessageSquareText className="h-3 w-3" />
               議題總數
             </p>
@@ -258,7 +258,7 @@ export default function HomePage() {
             </p>
           </div>
           <div className="rounded-2xl bg-stone-50 px-4 py-3">
-            <p className="flex items-center gap-1 text-[11px] font-medium text-stone-500">
+            <p className="flex items-center gap-1 text-[0.6875rem] font-medium text-stone-500">
               <Users className="h-3 w-3" />
               參與縣民
             </p>
@@ -267,7 +267,7 @@ export default function HomePage() {
             </p>
           </div>
           <div className="rounded-2xl bg-stone-50 px-4 py-3">
-            <p className="flex items-center gap-1 text-[11px] font-medium text-stone-500">
+            <p className="flex items-center gap-1 text-[0.6875rem] font-medium text-stone-500">
               <CalendarPlus className="h-3 w-3" />
               近 30 天新增
             </p>
@@ -276,7 +276,7 @@ export default function HomePage() {
             </p>
           </div>
           <div className="rounded-2xl bg-rose-50/80 px-4 py-3">
-            <p className="flex items-center gap-1 text-[11px] font-medium text-rose-700">
+            <p className="flex items-center gap-1 text-[0.6875rem] font-medium text-rose-700">
               <Heart className="h-3 w-3 fill-rose-500 text-rose-500" />
               累積在乎次數
             </p>

@@ -235,7 +235,7 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
                   </span>{" "}
                   ・{NUT_AVATAR.name} 匿名發聲
                 </p>
-                <p className="text-[11px] text-stone-500">
+                <p className="text-[0.6875rem] text-stone-500">
                   不公開個人姓名，讓焦點回到公共議題本身
                 </p>
               </div>
@@ -377,7 +377,7 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
                 <Camera className="h-3.5 w-3.5 text-stone-500" />
                 現場照片（選填，最多 3 張、單張 ≤ 5MB）
               </label>
-              <span className="text-[11px] text-stone-400">
+              <span className="text-[0.6875rem] text-stone-400">
                 {photos.length} / {MAX_PHOTOS_PER_ISSUE}
               </span>
             </div>
@@ -410,7 +410,7 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
               {photos.length < MAX_PHOTOS_PER_ISSUE && (
                 <label className="flex h-20 w-20 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-stone-300 bg-stone-50 text-xs text-stone-500 hover:border-emerald-600 hover:text-emerald-700">
                   <ImagePlus className="h-5 w-5" />
-                  <span className="mt-1 text-[11px]">新增照片</span>
+                  <span className="mt-1 text-[0.6875rem]">新增照片</span>
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp"

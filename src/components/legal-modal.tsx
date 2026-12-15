@@ -142,7 +142,7 @@ export function LegalModal({
                 <Code2 className="h-4 w-4 text-emerald-700" />
                 平台設計特色
               </p>
-              <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-medium">
+              <div className="mt-2 flex flex-wrap gap-1.5 text-[0.6875rem] font-medium">
                 {[
                   "手機優先介面",
                   "匿名流水號保護",
@@ -225,7 +225,7 @@ export function LegalModal({
                 className="rounded-xl border border-stone-200/80 bg-stone-50/70 p-3.5"
               >
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center rounded-md bg-emerald-100 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-800">
+                  <span className="inline-flex items-center rounded-md bg-emerald-100 px-2 py-0.5 font-mono text-[0.6875rem] font-bold text-emerald-800">
                     {item.num}
                   </span>
                   <h3 className="text-xs font-bold text-stone-900">
@@ -267,7 +267,7 @@ export function LegalModal({
                 className="rounded-xl border border-stone-200/80 bg-stone-50/70 p-3.5"
               >
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center rounded-md bg-emerald-100 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-800">
+                  <span className="inline-flex items-center rounded-md bg-emerald-100 px-2 py-0.5 font-mono text-[0.6875rem] font-bold text-emerald-800">
                     {item.num}
                   </span>
                   <h3 className="text-xs font-bold text-stone-900">

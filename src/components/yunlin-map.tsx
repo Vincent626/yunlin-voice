@@ -196,7 +196,7 @@ export function YunlinMap({
           </svg>
 
           {/* 圖例 */}
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-2 pb-1 text-[11px] text-stone-500">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-2 pb-1 text-[0.6875rem] text-stone-500">
             <span>點擊鄉鎮可切換篩選</span>
             <div className="flex items-center gap-1.5">
               <span>低</span>
@@ -220,7 +220,7 @@ export function YunlinMap({
                   {inspectedName}
                 </span>
                 {selectedTownship === inspectedName && (
-                  <span className="text-[11px] font-semibold text-rose-600">
+                  <span className="text-[0.6875rem] font-semibold text-rose-600">
                     已鎖定篩選
                   </span>
                 )}
@@ -228,7 +228,7 @@ export function YunlinMap({
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="rounded-xl bg-white p-3">
-                  <p className="flex items-center gap-1 text-[11px] text-stone-500">
+                  <p className="flex items-center gap-1 text-[0.6875rem] text-stone-500">
                     <MessageSquareText className="h-3 w-3" />
                     議題數
                   </p>
@@ -237,7 +237,7 @@ export function YunlinMap({
                   </p>
                 </div>
                 <div className="rounded-xl bg-white p-3">
-                  <p className="flex items-center gap-1 text-[11px] text-rose-600">
+                  <p className="flex items-center gap-1 text-[0.6875rem] text-rose-600">
                     <Heart className="h-3 w-3 fill-rose-500 text-rose-500" />
                     在乎總數
                   </p>
@@ -249,7 +249,7 @@ export function YunlinMap({
 
               {inspectedStats.topIssue ? (
                 <div className="rounded-xl border border-stone-200 bg-white p-3">
-                  <p className="text-[11px] font-semibold text-stone-400">
+                  <p className="text-[0.6875rem] font-semibold text-stone-400">
                     本區最受關注議題
                   </p>
                   <Link

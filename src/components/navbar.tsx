@@ -30,7 +30,7 @@ export function Navbar({ onOpenCreate }: NavbarProps) {
               <p className="text-sm font-bold leading-tight text-stone-900">
                 雲林人講乎你聽
               </p>
-              <p className="text-[11px] text-stone-500">咱的雲林，咱的聲音</p>
+              <p className="text-[0.6875rem] text-stone-500">咱的雲林，咱的聲音</p>
             </div>
           </Link>
 
@@ -79,7 +79,7 @@ export function Navbar({ onOpenCreate }: NavbarProps) {
       </div>
 
       {/* 手機版字體大小切換列 */}
-      <div className="flex items-center justify-between border-t border-stone-100 bg-stone-50/80 px-3 py-1.5 text-[11px] text-stone-500 md:hidden">
+      <div className="flex items-center justify-between border-t border-stone-100 bg-stone-50/80 px-3 py-1.5 text-[0.6875rem] text-stone-500 md:hidden">
         <span>字體大小</span>
         <FontSizeControl />
       </div>

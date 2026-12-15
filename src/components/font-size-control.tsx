@@ -56,7 +56,7 @@ export function FontSizeControl() {
           onClick={() => handleSelect(opt)}
           aria-pressed={size === opt}
           className={cn(
-            "rounded-md px-1.5 py-0.5 text-[11px] font-semibold transition",
+            "rounded-md px-1.5 py-0.5 text-[0.6875rem] font-semibold transition",
             size === opt
               ? "bg-emerald-700 text-white shadow-2xs"
               : "text-stone-600 hover:text-stone-900"
