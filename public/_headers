@@ -2,6 +2,10 @@
   Content-Type: image/png
   Cache-Control: public, max-age=86400
 
+/apple-icon
+  Content-Type: image/png
+  Cache-Control: public, max-age=86400
+
 /issues/*/opengraph-image
   Content-Type: image/png
   Cache-Control: public, max-age=86400
