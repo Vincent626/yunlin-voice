@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Flame, Home, Megaphone, ShieldCheck, UserCircle2 } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
+import { FontSizeControl } from "@/components/font-size-control";
 import { useVoice } from "@/components/voice-provider";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@/lib/types";
@@ -70,6 +71,10 @@ export function Navbar({ onOpenCreate }: NavbarProps) {
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          <div className="hidden md:block">
+            <FontSizeControl />
+          </div>
+
           <div
             className="hidden items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 md:flex"
             title="切換瀏覽身分"
@@ -101,21 +106,24 @@ export function Navbar({ onOpenCreate }: NavbarProps) {
         </div>
       </div>
 
-      {/* 手機版身分切換列 */}
-      <div className="flex items-center justify-between border-t border-stone-100 bg-stone-50/80 px-4 py-1.5 text-[11px] text-stone-600 md:hidden">
-        <span>目前瀏覽身分</span>
-        <select
-          aria-label="手機版模擬登入身分"
-          value={role}
-          onChange={(e) => setRole(e.target.value as UserRole)}
-          className="rounded border border-stone-200 bg-white px-2 py-0.5 text-[11px] font-medium text-stone-800"
-        >
-          {(Object.keys(ROLE_LABELS) as UserRole[]).map((r) => (
-            <option key={r} value={r}>
-              {ROLE_LABELS[r]}
-            </option>
-          ))}
-        </select>
+      {/* 手機版字體與身分切換列 */}
+      <div className="flex items-center justify-between gap-2 border-t border-stone-100 bg-stone-50/80 px-3 py-1.5 text-[11px] text-stone-600 md:hidden">
+        <FontSizeControl />
+        <div className="flex items-center gap-1.5">
+          <span>身分</span>
+          <select
+            aria-label="手機版瀏覽身分"
+            value={role}
+            onChange={(e) => setRole(e.target.value as UserRole)}
+            className="rounded border border-stone-200 bg-white px-2 py-0.5 text-[11px] font-medium text-stone-800"
+          >
+            {(Object.keys(ROLE_LABELS) as UserRole[]).map((r) => (
+              <option key={r} value={r}>
+                {ROLE_LABELS[r]}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
     </header>
   );
