@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 
+export const dynamic = "force-static";
 export const alt = "雲林人講乎你聽｜咱的雲林，咱的聲音。";
 export const size = {
   width: 1200,

@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import { IssueDetailClient } from "@/components/issue-detail-client";
 import { INITIAL_ISSUES } from "@/lib/mock-data";
 
+export function generateStaticParams() {
+  return INITIAL_ISSUES.map((issue) => ({ id: issue.id }));
+}
+
 export async function generateMetadata({
   params,
 }: {
