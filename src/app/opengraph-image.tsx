@@ -107,7 +107,27 @@ export default function OpenGraphImage() {
             color: "#57534e",
           }}
         >
-          <span>排隊發聲 ・ 我也在乎 ・ 把日常心聲變成公共待辦</span>
+          <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
+            <span>排隊發聲</span>
+            <span
+              style={{
+                width: "6px",
+                height: "6px",
+                borderRadius: "999px",
+                background: "#a8a29e",
+              }}
+            />
+            <span>我也在乎</span>
+            <span
+              style={{
+                width: "6px",
+                height: "6px",
+                borderRadius: "999px",
+                background: "#a8a29e",
+              }}
+            />
+            <span>把日常心聲變成公共待辦</span>
+          </div>
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
             <div
               style={{

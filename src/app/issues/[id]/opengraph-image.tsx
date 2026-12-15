@@ -123,9 +123,26 @@ export default async function IssueOpenGraphImage({
                 fill="#fda4af"
               />
             </svg>
-            <span style={{ fontSize: "26px", fontWeight: 700, color: "#047857" }}>
-              雲林人講乎你聽｜咱的雲林，咱的聲音
-            </span>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "12px",
+                fontSize: "26px",
+                fontWeight: 700,
+                color: "#047857",
+              }}
+            >
+              <span>雲林人講乎你聽</span>
+              <span
+                style={{
+                  width: "2px",
+                  height: "22px",
+                  background: "#6ee7b7",
+                }}
+              />
+              <span>咱的雲林，咱的聲音</span>
+            </div>
           </div>
           <div
             style={{
