@@ -218,11 +218,32 @@ export function IssueCarousel({ title, subtitle, issues }: IssueCarouselProps) {
 
                 <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-white/10 blur-2xl" />
 
+                {/* 音波擴散視覺效果（僅前景發聲中卡片） */}
+                {isFront && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -right-8 -top-8 flex h-52 w-52 items-center justify-center"
+                  >
+                    <span className="soundwave-ring absolute h-24 w-24 rounded-full border border-emerald-300/35" />
+                    <span
+                      className="soundwave-ring absolute h-24 w-24 rounded-full border border-emerald-200/30"
+                      style={{ animationDelay: "1.1s" }}
+                    />
+                    <span
+                      className="soundwave-ring absolute h-24 w-24 rounded-full border border-white/20"
+                      style={{ animationDelay: "2.2s" }}
+                    />
+                  </div>
+                )}
+
                 <div className="relative z-10">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-2.5 py-1 font-semibold text-emerald-200">
-                        <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+                        <span className="relative flex h-2.5 w-2.5 items-center justify-center">
+                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                        </span>
                         正在發聲中・{formatSerial(issue.serialNumber)}
                       </span>
                       <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 font-semibold backdrop-blur-xs">
@@ -330,6 +351,19 @@ export function IssueCarousel({ title, subtitle, issues }: IssueCarouselProps) {
           to {
             width: 100%;
           }
+        }
+        @keyframes soundwaveExpand {
+          0% {
+            transform: scale(0.5);
+            opacity: 0.7;
+          }
+          100% {
+            transform: scale(2.4);
+            opacity: 0;
+          }
+        }
+        .soundwave-ring {
+          animation: soundwaveExpand 3.3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
         }
       `}</style>
       <span className="sr-only">{currentIssue.title}</span>

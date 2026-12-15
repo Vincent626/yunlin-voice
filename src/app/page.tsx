@@ -26,7 +26,7 @@ export default function HomePage() {
   const [keyword, setKeyword] = useState("");
   const [township, setTownship] = useState<string>("全部鄉鎮");
   const [category, setCategory] = useState<string>("全部類別");
-  const [sortBy, setSortBy] = useState<"concerns" | "latest">("concerns");
+  const [sortBy, setSortBy] = useState<"concerns" | "latest">("latest");
 
   const activeIssues = useMemo(
     () => issues.filter((i) => i.status === "active"),
