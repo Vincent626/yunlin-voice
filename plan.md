@@ -8,30 +8,36 @@
 - **核心理念**：不吵架、不貼標籤、不做即時對戰，透過「排隊發聲」與「我也在乎」，將零散的生活心聲彙整成雲林不能忽視的公共待辦事項。
 - **靈感致敬**：台北公民參與專案《市長，你給我聽好了》（`taipeispeaksup.org`）。
 - **發起與製作**：MomoCai（Threads: `@momocai0626`）。
+- **文案原則**：全站前台維持純繁體中文生活化語氣，不出現工程技術術語。
 
 ---
 
 ## 二、分階段實作路線
 
-### Phase 1：UI / UX / DX 體驗版（✅ 已完成並上線）
+### Phase 1：UI / UX / DX 體驗版（✅ 已完成）
 - **線上網址**：https://yunlin-voice.pages.dev
-- **佈署架構**：Next.js 15 App Router 靜態匯出（`output: "export"` → `out/`）佈署至 Cloudflare Pages，資料暫存於瀏覽器 `localStorage`（不寫入遠端資料庫）。
 - **已完成功能**：
-  1. **排隊發聲・民意卡片舞台（首頁頂部）**：每次聚焦 1 張主卡片，後方錯層堆疊排隊中卡片；支援每 6 秒自動輪播（滑鼠懸停／手動暫停）、進度條、鍵盤 `←` `→` 切換與下方「接下來排隊等候列」快速跳轉。
-  2. **我要發聲 Modal**：支援鄉鎮市（雲林 20 鄉鎮市＋全縣性）、10 大類別、選填具體地點、最多 3 張照片預覽（≤ 5MB，jpg/png/webp）、同鄉鎮相似議題防重複提醒、體驗版不寫入資料庫提示。
-  3. **統一匿名識別**：所有發言統一使用 `#000001`（6 位數流水號）搭配「小堅果」SVG 頭像。
-  4. **雲林民意溫度計 & 本週熱議焦點**：即時統計議題總數、參與縣民、近 30 天新增與累積在乎次數；列出全部 10 大類別熱度佔比與專屬圖示，點擊即可快速篩選。
-  5. **議題詳情頁（`/issues/[id]`）**：支援「❤️ 我也在乎」Toggle（+1 / -1）、檢舉通報、社群分享列。
-  6. **熱門排行（`/ranking`）**：本週／本月／全部累積排行切換與鄉鎮熱度摘要。
-  7. **管理後台（`/admin`）與 DX 身分切換**：可切換訪客／雲林縣民／平台管理員，測試編輯、封存、軟刪除、審核檢舉與一鍵重設模擬資料。
-  8. **分享與裝置體驗**：動態 OG 縮圖（`/opengraph-image`、`/issues/[id]/opengraph-image`）、iOS `apple-icon`（180×180 PNG）、PWA `manifest.webmanifest`、社群分享（LINE / Threads / FB / 原生分享 / 複製連結）、`ScrollToTop`、免責聲明／隱私權宣告／關於與開發者 Modal。
+  1. **排隊發聲・民意卡片舞台（首頁頂部）**：每次聚焦 1 張固定高度主卡片，載入時顯示平滑骨架緩衝；支援自動輪播、進度條、鍵盤 `←` `→` 切換、依 10 大議題類別配色與 DESC 排序。
+  2. **焦點議題分類（點擊快速篩選）**：列出全部 10 大類別熱度佔比與專屬圖示，選中時採反轉高對比醒目樣式；搜尋列置於分類卡片下方。
+  3. **統一匿名識別**：所有發言統一使用 `#000001`（6 位數流水號）搭配「小堅果」人物圖像（`public/nut-avatar.png`）。
+  4. **全局字級切換**：提供標準／大字／特大（`rem` 全站連動）。
+  5. **熱門排行（`/ranking`）與雲林縣 20 鄉鎮市民意熱度地圖**：互動式 SVG 鄉鎮熱度地圖＋排序切換（最新／最熱／在乎數）。
+  6. **議題詳情、分享與裝置體驗**：OG 縮圖、iOS `apple-icon`、PWA `manifest.webmanifest`、社群分享、`ScrollToTop`、免責聲明／隱私權宣告／關於與開發者 Modal。
 
-### Phase 2：真實資料與身分驗證串接（待進行）
-- **Database**：建立 Cloudflare D1 並套用 [migrations/0001_init.sql](file:///D:/AI/yunlin-voice/migrations/0001_init.sql)（`users`、`issues`、`concerns`、`photos`、`reports`）。
-- **File Storage**：建立 Cloudflare R2 Bucket 儲存現場照片（取代目前前端 base64 預覽）。
-- **Backend API**：以 Cloudflare Pages Functions（`functions/api/[[route]].ts`）或 `@opennextjs/cloudflare` Workers 承接 API 路由。
-- **Authentication**：串接 Google OAuth 與 LINE Login（優先考量雲林在地 LINE 群組分享開啟情境）。
+### Phase 2：真實資料、匿名登入與資安防護（✅ 封測版已上線，2026-12-16 更新）
+- **Database（Cloudflare D1）**：已建立 `yunlin-voice-db`（APAC）並套用 `0001`～`0005` 遷移（`users`、`issues`、`concerns`、`photos`、`reports`、`security_events`）。
+- **Backend API（Cloudflare Pages Functions）**：
+  - [functions/api/[[route]].ts](file:///D:/AI/yunlin-voice/functions/api/[[route]].ts)：完整實作 `/api/bootstrap`、`/api/admin/bootstrap`、`/api/issues`、`/api/issues/:id/concern`、`/api/issues/:id/report`、`/api/issues/:id`、`/api/reports/:id`。
+  - [functions/issue.ts](file:///D:/AI/yunlin-voice/functions/issue.ts)：透過 `HTMLRewriter` 為 `/issue?id=...` 新議題動態注入專屬 `og:title`、`og:description`（含內文摘要與在乎人數）。
+- **LINE 匿名登入（後端驗證、前台無痕）**：
+  - 規格文件：[auth.md](file:///D:/AI/yunlin-voice/auth.md)。
+  - 僅請求 `scope=openid`，將 LINE `sub` 經 `AUTH_SALT` + `SHA-256` 單向雜湊為盲化識別碼，簽發 `HttpOnly` 的 `yl_session` Cookie；不留存姓名、頭像、Email 或登入歷程（No-Log）。
+  - 「我要發聲」強制需先完成 LINE 匿名登入，並於發聲視窗明確告知「無痕紀錄」承諾；「我也在乎」開放所有鄉親免登入參與（具備第一層速率與同網路上限防護）。
+- **ISO/IEC 27001 安全性補強**：
+  - [public/_headers](file:///D:/AI/yunlin-voice/public/_headers) 加入 `Strict-Transport-Security`、`Content-Security-Policy`、`X-Frame-Options: DENY`、`X-Content-Type-Options: nosniff`。
+  - IP 雜湊改用 `AUTH_SALT` 加鹽、管理員驗證失敗 5 次鎖定 10 分鐘、檢舉端點速率限制、全域錯誤訊息去識別化。
 
-### Phase 3：進階分析與擴充（V2 / V3）
-- **V2**：地圖模式、熱點分析、AI 每日批次趨勢摘要、PDF 民意週報。
-- **V3**：縣議員／鄉鎮長專區、縣府回應機制。
+### Phase 3：後續擴充（待進行）
+- **媒體儲存**：開通 Cloudflare R2 Bucket 儲存高畫質現場照片原圖（目前先以壓縮 inline 資料安全儲存）。
+- **可選登入與框架升級**：視需求評估補上 Google OAuth、定期執行 `wrangler d1 export` 備份，並排程升級 `next@16` 消除 `postcss` 建置期相依弱點。
+- **V2 / V3 功能**：AI 每日批次趨勢摘要、PDF 民意週報、縣議員／鄉鎮長專區與縣府回應機制。

@@ -4,37 +4,41 @@
 - **專案名稱**：雲林人講乎你聽（`yunlin-voice`）
 - **GitHub Repo**：https://github.com/Vincent626/yunlin-voice （主分支：`main`）
 - **線上正式網址**：https://yunlin-voice.pages.dev
+- **Cloudflare D1**：`yunlin-voice-db`（ID: `b1b766e5-ef60-40af-ae14-8acd0c7fe259`，區域：APAC）
 - **作者署名**：MomoCai（Threads: `@momocai0626` → `https://www.threads.com/@momocai0626`），不放開源連結於前台 Modal。
 - **致敬對象**：《市長，你給我聽好了》（`https://taipeispeaksup.org/`）
 
 ---
 
 ## 核心 UI / UX / DX 設計決策
-1. **首頁版面順序**：頂部直接呈現「排隊發聲・民意卡片」單卡舞台與輕量篩選列 → 下方接「雲林民意溫度計」Hero → 再接「本週雲林熱議焦點（列出全部 10 大類別）」。**不顯示垂直長清單列表**。
+1. **首頁版面順序**：頂部「排隊發聲・民意卡片」單卡固定高度舞台（含載入骨架與 10 類別主題配色）→ 焦點議題分類（全部 10 類別，選中反轉高對比）→ 搜尋列 → 下方接「雲林民意溫度計」Hero。**不顯示垂直長清單列表**。
 2. **匿名與頭像規範**：
-   - 所有發言與議題**固定使用「小堅果」SVG 頭像**（[crop-avatar.tsx](file:///D:/AI/yunlin-voice/src/components/crop-avatar.tsx)）。
+   - 所有發言與議題**固定使用小堅果人物圖**（[public/nut-avatar.png](file:///D:/AI/yunlin-voice/public/nut-avatar.png)）。
    - 發言者名稱統一使用 **6 位數流水號**（`#000001`、`#000002`…，由 [utils.ts](file:///D:/AI/yunlin-voice/src/lib/utils.ts) `formatSerial` 格式化）。
-3. **圖示規範**：全站 UI 使用 `lucide-react`（不裝 FontAwesome）；類別圖示集中於 [category-icon.tsx](file:///D:/AI/yunlin-voice/src/components/category-icon.tsx)；品牌 Logo 與小堅果維持自訂 inline SVG。
-4. **體驗階段提醒**：[create-issue-modal.tsx](file:///D:/AI/yunlin-voice/src/components/create-issue-modal.tsx) 與 [legal-modal.tsx](file:///D:/AI/yunlin-voice/src/components/legal-modal.tsx) 皆明確提醒「體驗模式不寫入伺服器或資料庫，僅暫存個人瀏覽器 `localStorage`」。
+   - 前台文案**嚴禁出現工程技術術語**（不提 Cloudflare D1、R2、API、OAuth、localStorage 等）。
+3. **全局字級與圖示**：
+   - 採 `rem` 基準實作全站同步字級縮放；全站 UI 使用 `lucide-react`。
+4. **無痕匿名登入（LINE Login）**：
+   - 「我要發聲」強制先透過 LINE 匿名登入，並明確告知「無痕紀錄」承諾（零個資留存、無登入歷程表）；「我也在乎」開放免登入點擊並具備防洗票限制。
 
 ---
 
 ## 技術架構與佈署踩坑紀錄
-1. **Cloudflare Pages 靜態匯出（Phase 1）**：
+1. **Cloudflare Pages 靜態匯出 + Functions**：
    - [next.config.ts](file:///D:/AI/yunlin-voice/next.config.ts) 設定 `output: "export"` 與 `images: { unoptimized: true }`，建置產出至 `out/`。
-   - [wrangler.jsonc](file:///D:/AI/yunlin-voice/wrangler.jsonc) 設定 `"pages_build_output_dir": "out"`。
-   - **佈署指令**：`npm run typecheck; npm run build; npx wrangler pages deploy out --project-name=yunlin-voice --branch=main`。
-2. **OG 縮圖與 App Icon 關鍵設定**：
-   - [layout.tsx](file:///D:/AI/yunlin-voice/src/app/layout.tsx) 的 `metadataBase` 預設必須是 `https://yunlin-voice.pages.dev`（不可 fallback 到 `localhost:3000`，否則 `og:image` 會失效）。
-   - `opengraph-image.tsx`、`issues/[id]/opengraph-image.tsx`、`apple-icon.tsx`、`manifest.ts` 在 `output: "export"` 模式下必須宣告 `export const dynamic = "force-static";`。
-   - `next/og`（Satori）內**避免使用 Unicode 符號如 `♥`**（會嘗試向 `cdn.jsdelivr.net` 抓 Twemoji 導致離線建置失敗），改用 inline `<svg>`；也避免 `<linearGradient>` ID，以純色填滿為主。
-   - [public/_headers](file:///D:/AI/yunlin-voice/public/_headers) 必須明確指定 `/opengraph-image`、`/apple-icon`、`/issues/*/opengraph-image` 的 `Content-Type: image/png`，因為靜態匯出檔名無 `.png` 副檔名。
-3. **LINE 連結預覽快取**：若更新 OG 縮圖後 LINE 仍顯示舊預覽，可用 `?v=2` 測試或至 `https://poker.line.naver.jp/` 清除快取。
+   - 後端路由位於 [functions/api/[[route]].ts](file:///D:/AI/yunlin-voice/functions/api/[[route]].ts)，動態 `/issue?id=...` 分享標籤注入位於 [functions/issue.ts](file:///D:/AI/yunlin-voice/functions/issue.ts)（需匯出 `onRequest` 處理 `GET`/`HEAD`）。
+   - **建置與佈署指令**：`npm run typecheck; npm run build; npx wrangler pages deploy out --project-name=yunlin-voice --branch=main`。
+2. **Cloudflare Secrets（不入 Git）**：
+   - 已於 Cloudflare Pages 設定 `LINE_CHANNEL_ID`（`2013203005`）、`LINE_CHANNEL_SECRET`、`AUTH_SECRET`、`AUTH_SALT`、`ADMIN_SECRET`。
+   - 注意：更新 Pages Secret 後需重新執行一次 `wrangler pages deploy` 才會立即生效於生產環境 Worker。
+3. **OG 縮圖與字型避坑**：
+   - `next/og`（Satori）內**不可使用全形特殊符號**（如 `｜`、`・` 會渲染成缺字豆腐塊 `▯`）或 Unicode 愛心 `♥`，一律改用 CSS 分隔線／圓點與 inline `<svg>`。
+   - [public/_headers](file:///D:/AI/yunlin-voice/public/_headers) 必須指定 `/opengraph-image`、`/apple-icon`、`/issues/*/opengraph-image` 的 `Content-Type: image/png`，並同時維護 `HSTS` 與 `CSP`（`script-src` / `style-src` 需保留 `'unsafe-inline'` 以相容 Next.js 靜態匯出）。
+   - LINE 連結預覽快取可用 `?v=2` 測試或至 `https://poker.line.naver.jp/` 清除。
 
 ---
 
-## 待接續工作（Phase 2）
-- 執行 `wrangler d1 create yunlin-voice-db` 並套用 [migrations/0001_init.sql](file:///D:/AI/yunlin-voice/migrations/0001_init.sql)。
-- 建立 R2 Bucket `yunlin-voice-photos` 並實作圖片上傳與公開讀取路徑。
-- 新增 Pages Functions API（或切換回 Workers 模式）取代 `VoiceProvider` 的 `localStorage` 模擬邏輯。
-- 整合 Google OAuth / LINE Login。
+## 待辦與後續方向
+- 開通 Cloudflare R2 儲存高畫質現場照片。
+- 定期透過 `npx wrangler d1 export yunlin-voice-db --remote --output=backup.sql` 備份公開議題資料。
+- 排程升級 `next@16` 以消除 `postcss` 建置期相依弱點（`npm audit --omit=dev`）。
