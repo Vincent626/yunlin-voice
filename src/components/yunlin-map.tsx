@@ -162,9 +162,11 @@ export function YunlinMap({
                         ? "#be123c"
                         : isHovered
                         ? "#064e3b"
-                        : "#ffffff"
+                        : concerns > 0
+                        ? "#ffffff"
+                        : "#cbd5e1"
                     }
-                    strokeWidth={isSelected ? 3 : isHovered ? 2.4 : 1.5}
+                    strokeWidth={isSelected ? 3 : isHovered ? 2.4 : 1.4}
                     className="transition-colors duration-200"
                   />
                   <text
