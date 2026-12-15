@@ -2,26 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Flame, Home, Megaphone, ShieldCheck, UserCircle2 } from "lucide-react";
+import { Flame, Home, Megaphone, ShieldCheck } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { FontSizeControl } from "@/components/font-size-control";
-import { useVoice } from "@/components/voice-provider";
 import { cn } from "@/lib/utils";
-import type { UserRole } from "@/lib/types";
 
 interface NavbarProps {
   onOpenCreate: () => void;
 }
 
-const ROLE_LABELS: Record<UserRole, string> = {
-  guest: "訪客（未登入）",
-  user: "雲林縣民",
-  admin: "平台管理員",
-};
-
 export function Navbar({ onOpenCreate }: NavbarProps) {
   const pathname = usePathname();
-  const { role, setRole } = useVoice();
 
   const navItems = [
     { href: "/", label: "民意首頁", shortLabel: "首頁", icon: Home },
@@ -75,25 +66,6 @@ export function Navbar({ onOpenCreate }: NavbarProps) {
             <FontSizeControl />
           </div>
 
-          <div
-            className="hidden items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 md:flex"
-            title="切換瀏覽身分"
-          >
-            <UserCircle2 className="h-3.5 w-3.5 text-stone-500" />
-            <select
-              aria-label="切換瀏覽身分"
-              value={role}
-              onChange={(e) => setRole(e.target.value as UserRole)}
-              className="bg-transparent text-xs font-medium text-stone-700 focus:outline-none"
-            >
-              {(Object.keys(ROLE_LABELS) as UserRole[]).map((r) => (
-                <option key={r} value={r}>
-                  {ROLE_LABELS[r]}
-                </option>
-              ))}
-            </select>
-          </div>
-
           <button
             type="button"
             onClick={onOpenCreate}
@@ -106,24 +78,10 @@ export function Navbar({ onOpenCreate }: NavbarProps) {
         </div>
       </div>
 
-      {/* 手機版字體與身分切換列 */}
-      <div className="flex items-center justify-between gap-2 border-t border-stone-100 bg-stone-50/80 px-3 py-1.5 text-[11px] text-stone-600 md:hidden">
+      {/* 手機版字體大小切換列 */}
+      <div className="flex items-center justify-between border-t border-stone-100 bg-stone-50/80 px-3 py-1.5 text-[11px] text-stone-500 md:hidden">
+        <span>字體大小</span>
         <FontSizeControl />
-        <div className="flex items-center gap-1.5">
-          <span>身分</span>
-          <select
-            aria-label="手機版瀏覽身分"
-            value={role}
-            onChange={(e) => setRole(e.target.value as UserRole)}
-            className="rounded border border-stone-200 bg-white px-2 py-0.5 text-[11px] font-medium text-stone-800"
-          >
-            {(Object.keys(ROLE_LABELS) as UserRole[]).map((r) => (
-              <option key={r} value={r}>
-                {ROLE_LABELS[r]}
-              </option>
-            ))}
-          </select>
-        </div>
       </div>
     </header>
   );
