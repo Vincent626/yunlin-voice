@@ -106,19 +106,19 @@ export function IssueCarousel({
           </div>
         </div>
 
-        <div className="relative pb-6">
-          <div className="relative mx-auto min-h-[320px] sm:min-h-[340px]">
+        <div className="relative pb-7">
+          <div className="relative mx-auto h-[340px] sm:h-[360px]">
             <div
               style={{ transform: "translateY(28px) scale(0.92)", zIndex: 10 }}
-              className="pointer-events-none absolute inset-0 rounded-3xl bg-emerald-950/35"
+              className="pointer-events-none absolute inset-0 h-full rounded-3xl bg-emerald-950/35"
             />
             <div
               style={{ transform: "translateY(14px) scale(0.96)", zIndex: 20 }}
-              className="pointer-events-none absolute inset-0 rounded-3xl bg-emerald-900/55"
+              className="pointer-events-none absolute inset-0 h-full rounded-3xl bg-emerald-900/55"
             />
             <div
               style={{ zIndex: 30 }}
-              className="relative flex min-h-[320px] flex-col justify-between rounded-3xl bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 p-6 shadow-xl sm:min-h-[340px] sm:p-8"
+              className="relative flex h-full flex-col justify-between rounded-3xl bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 p-6 shadow-xl sm:p-8"
             >
               <div className="space-y-4">
                 <div className="flex items-center gap-2">
@@ -253,9 +253,9 @@ export function IssueCarousel({
         </div>
       </div>
 
-      {/* 排隊發聲舞台 */}
-      <div className="relative pb-6">
-        <div className="relative mx-auto min-h-[320px] sm:min-h-[340px]">
+      {/* 排隊發聲舞台（固定高度確保切換與堆疊零錯位） */}
+      <div className="relative pb-7">
+        <div className="relative mx-auto h-[340px] sm:h-[360px]">
           {visibleLayers.map(({ issue, offset }) => {
             const isFront = offset === 0;
             const isConcerned = concernedIds.includes(issue.id);
@@ -286,10 +286,10 @@ export function IssueCarousel({
                   zIndex: 30 - offset * 10,
                 }}
                 className={cn(
-                  "flex min-h-[320px] flex-col justify-between overflow-hidden rounded-3xl p-6 text-white shadow-xl transition-all duration-300 ease-out sm:min-h-[340px] sm:p-8",
+                  "flex h-full flex-col justify-between overflow-hidden rounded-3xl p-6 text-white shadow-xl transition-all duration-300 ease-out sm:p-8",
                   isFront
                     ? "relative opacity-100"
-                    : "pointer-events-none absolute inset-0 h-full select-none opacity-65"
+                    : "pointer-events-none absolute inset-0 select-none opacity-65"
                 )}
               >
                 {/* 頂部自動輪播進度條 */}
@@ -368,11 +368,11 @@ export function IssueCarousel({
                     </span>
                   </div>
 
-                  <Link href={getIssueHref(issue.id)} className="mt-5 block">
-                    <h3 className="text-xl font-extrabold leading-snug tracking-tight text-white transition hover:text-emerald-200 sm:text-2xl">
+                  <Link href={getIssueHref(issue.id)} className="mt-4 block">
+                    <h3 className="line-clamp-2 text-xl font-extrabold leading-snug tracking-tight text-white transition hover:text-emerald-200 sm:text-2xl">
                       {issue.title}
                     </h3>
-                    <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-stone-200/95 sm:text-base">
+                    <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-stone-200/95 sm:text-base">
                       {issue.content}
                     </p>
                   </Link>
