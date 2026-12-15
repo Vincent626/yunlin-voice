@@ -8,9 +8,11 @@ import {
   FileText,
   Heart,
   ImagePlus,
+  LogIn,
   MapPin,
   Navigation,
   PenLine,
+  ShieldCheck,
   Sparkles,
   Tag,
   X,
@@ -34,7 +36,15 @@ interface CreateIssueModalProps {
 }
 
 export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
-  const { issues, createIssue, toggleConcern, concernedIds, role } = useVoice();
+  const {
+    issues,
+    createIssue,
+    toggleConcern,
+    concernedIds,
+    role,
+    isAuthenticated,
+    isLineEnabled,
+  } = useVoice();
 
   const [title, setTitle] = useState("");
   const [township, setTownship] = useState<YunlinTownship>("斗六市");
@@ -211,6 +221,42 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
           </button>
         </div>
 
+        {isLineEnabled && !isAuthenticated ? (
+          <>
+            <div className="flex-1 space-y-4 overflow-y-auto px-5 py-6 sm:px-6">
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 text-center">
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#06C755]/15 text-[#059640]">
+                  <ShieldCheck className="h-6 w-6" />
+                </div>
+                <h3 className="text-base font-bold text-stone-900">
+                  發聲前請先完成 LINE 匿名登入
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-stone-600">
+                  為了防止惡意灌水與重複洗版，送出新議題前需先驗證為真實鄉親。
+                  本平台採<strong>無痕紀錄</strong>設計，不留存您的 LINE 帳號、姓名、頭像或登入歷程，您的發聲依然會以流水號與小堅果完全匿名呈現。
+                </p>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 items-center justify-end gap-2 border-t border-stone-100 bg-white px-5 py-3.5 sm:px-6">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xl px-4 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100"
+              >
+                先等等
+              </button>
+              <a
+                href="/api/auth/line"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#06C755] px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#05b34c]"
+              >
+                <LogIn className="h-4 w-4" />
+                <span>前往 LINE 匿名登入</span>
+              </a>
+            </div>
+          </>
+        ) : (
+          <>
         <form
           id="create-issue-form"
           onSubmit={handleSubmit}
@@ -219,8 +265,8 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
           <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs leading-relaxed text-emerald-950">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
             <span>
-              <strong>封測階段說明：</strong>
-              您送出的發聲與現場照片會公開顯示給所有鄉親；封測期間資料於正式版上線前可能重置，請勿上傳含個資之圖片。
+              <strong>無痕匿名與公開說明：</strong>
+              本平台採無痕紀錄設計，不留存您的 LINE 帳號、姓名或登入歷程；您送出的發聲內容與現場照片會公開顯示給所有鄉親，請勿上傳含個資之圖片。
             </span>
           </div>
 
@@ -447,6 +493,8 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
             {submitting ? "送出寫入中…" : "送出發聲"}
           </button>
         </div>
+          </>
+        )}
       </div>
     </div>
   );

@@ -607,6 +607,9 @@ export const onRequest = async (context: {
 
       // 基本防洗版速率限制：同一識別碼或同一網路位置每小時最多 5 則
       const sessionUserId = await getSessionUserId(request, env);
+      if (env.LINE_CHANNEL_ID?.trim() && !sessionUserId) {
+        return json({ error: "請先透過 LINE 匿名登入後再發聲" }, 401);
+      }
       const effectiveUserId = sessionUserId || clientId;
       const ipHash = await getClientIpHash(request);
       const recentCountRow = await db
