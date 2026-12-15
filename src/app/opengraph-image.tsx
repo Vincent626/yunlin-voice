@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { ImageResponse } from "next/og";
 
 export const dynamic = "force-static";
@@ -9,6 +11,11 @@ export const size = {
 export const contentType = "image/png";
 
 export default function OpenGraphImage() {
+  const nutBase64 = readFileSync(
+    path.join(process.cwd(), "public", "nut-avatar.png")
+  ).toString("base64");
+  const nutDataUri = `data:image/png;base64,${nutBase64}`;
+
   return new ImageResponse(
     (
       <div
@@ -102,15 +109,28 @@ export default function OpenGraphImage() {
         >
           <span>排隊發聲 ・ 我也在乎 ・ 把日常心聲變成公共待辦</span>
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <svg width="34" height="34" viewBox="0 0 32 32" fill="none">
-              <circle cx="16" cy="16" r="15" fill="#fef3c7" />
-              <path d="M16 5.5V8" stroke="#78350f" strokeWidth="2.2" strokeLinecap="round" />
-              <path d="M8.5 13C8.5 9.5 11.8 7.5 16 7.5C20.2 7.5 23.5 9.5 23.5 13H8.5Z" fill="#92400e" />
-              <path d="M9.5 13H22.5C22.5 19.8 19.6 25.5 16 26C12.4 25.5 9.5 19.8 9.5 13Z" fill="#f59e0b" />
-              <circle cx="13.8" cy="17.5" r="1.1" fill="#451a03" />
-              <circle cx="18.2" cy="17.5" r="1.1" fill="#451a03" />
-              <path d="M14.5 20.2C15.5 21 16.5 21 17.5 20.2" stroke="#451a03" strokeWidth="1.3" strokeLinecap="round" fill="none" />
-            </svg>
+            <div
+              style={{
+                width: "40px",
+                height: "40px",
+                borderRadius: "999px",
+                background: "#ffffff",
+                border: "2px solid #fde68a",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                overflow: "hidden",
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={nutDataUri}
+                alt="小堅果"
+                width={34}
+                height={34}
+                style={{ objectFit: "contain" }}
+              />
+            </div>
             <span style={{ color: "#047857", fontWeight: 700 }}>
               yunlin-voice.pages.dev
             </span>
