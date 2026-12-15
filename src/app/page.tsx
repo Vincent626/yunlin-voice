@@ -6,11 +6,9 @@ import {
   CalendarPlus,
   Heart,
   MapPin,
-  Megaphone,
   MessageSquareText,
   Search,
   Tag,
-  Thermometer,
   TrendingUp,
   Users,
 } from "lucide-react";
@@ -83,8 +81,68 @@ export default function HomePage() {
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-      {/* 頂部主舞台：排隊發聲・民意卡片 + 輕量篩選 + 本週熱議焦點 */}
+      {/* 頂部：本週雲林熱議焦點（點擊快速篩選） + 排隊發聲・民意卡片 + 輕量篩選 */}
       <section id="issues-feed" className="space-y-4">
+        <div className="rounded-2xl border border-stone-200/80 bg-white px-5 py-4 shadow-2xs">
+          <div className="flex items-center justify-between">
+            <p className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-stone-700">
+              <TrendingUp className="h-4 w-4 text-emerald-700" />
+              本週雲林熱議焦點（點擊快速篩選）
+            </p>
+            {category !== "全部類別" && (
+              <button
+                type="button"
+                onClick={() => setCategory("全部類別")}
+                className="text-xs font-medium text-emerald-700 hover:underline"
+              >
+                顯示全部類別
+              </button>
+            )}
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
+            {hotCategories.map((cat) => {
+              const active = category === cat.name;
+              return (
+                <button
+                  key={cat.name}
+                  type="button"
+                  onClick={() => setCategory(active ? "全部類別" : cat.name)}
+                  className={cn(
+                    "rounded-xl border p-2.5 text-left transition",
+                    active
+                      ? "border-emerald-600 bg-emerald-50/70"
+                      : "border-stone-200 bg-stone-50/60 hover:border-stone-300"
+                  )}
+                >
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="inline-flex items-center gap-1.5 font-bold text-stone-900">
+                      <CategoryIcon
+                        category={cat.name}
+                        className={cn(
+                          "h-3.5 w-3.5",
+                          active ? "text-emerald-700" : "text-stone-500"
+                        )}
+                      />
+                      {cat.name}
+                    </span>
+                    <span className="tabular-nums font-semibold text-emerald-700">
+                      {cat.pct}%
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-stone-200">
+                    <div
+                      className="h-full rounded-full bg-emerald-600 transition-all"
+                      style={{
+                        width: `${cat.pct > 0 ? Math.max(8, cat.pct) : 0}%`,
+                      }}
+                    />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {filteredIssues.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-stone-300 bg-white p-10 text-center">
             <p className="text-sm font-medium text-stone-700">
@@ -163,109 +221,21 @@ export default function HomePage() {
             </button>
           </div>
         </div>
-
-        {/* 本週雲林熱議焦點（直接連動上方卡片） */}
-        <div className="rounded-2xl border border-stone-200/80 bg-white px-5 py-4 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <p className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-stone-700">
-              <TrendingUp className="h-4 w-4 text-emerald-700" />
-              本週雲林熱議焦點（點擊快速篩選）
-            </p>
-            {category !== "全部類別" && (
-              <button
-                type="button"
-                onClick={() => setCategory("全部類別")}
-                className="text-xs font-medium text-emerald-700 hover:underline"
-              >
-                顯示全部類別
-              </button>
-            )}
-          </div>
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
-            {hotCategories.map((cat) => {
-              const active = category === cat.name;
-              return (
-                <button
-                  key={cat.name}
-                  type="button"
-                  onClick={() => setCategory(active ? "全部類別" : cat.name)}
-                  className={cn(
-                    "rounded-xl border p-2.5 text-left transition",
-                    active
-                      ? "border-emerald-600 bg-emerald-50/70"
-                      : "border-stone-200 bg-stone-50/60 hover:border-stone-300"
-                  )}
-                >
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="inline-flex items-center gap-1.5 font-bold text-stone-900">
-                      <CategoryIcon
-                        category={cat.name}
-                        className={cn(
-                          "h-3.5 w-3.5",
-                          active ? "text-emerald-700" : "text-stone-500"
-                        )}
-                      />
-                      {cat.name}
-                    </span>
-                    <span className="tabular-nums font-semibold text-emerald-700">
-                      {cat.pct}%
-                    </span>
-                  </div>
-                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-stone-200">
-                    <div
-                      className="h-full rounded-full bg-emerald-600 transition-all"
-                      style={{
-                        width: `${cat.pct > 0 ? Math.max(8, cat.pct) : 0}%`,
-                      }}
-                    />
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
       </section>
 
       {/* 雲林民意溫度計 Hero */}
       <section className="rounded-3xl border border-stone-200/90 bg-white p-6 shadow-xs sm:p-8">
-        <div className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-2xl bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 sm:rounded-full">
-          <span className="inline-flex items-center gap-1 whitespace-nowrap">
-            <Thermometer className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
-            雲林民意溫度計
-          </span>
-          <span className="hidden text-emerald-400 sm:inline">•</span>
-          <span className="whitespace-nowrap">排隊發聲・公共待辦</span>
-        </div>
-
-        <div className="mt-3 flex items-center gap-3">
-          <BrandLogo className="h-11 w-11 shrink-0 sm:h-14 sm:w-14" />
-          <div className="min-w-0">
-            <h1 className="text-2xl font-extrabold tracking-tight text-stone-900 sm:text-4xl">
-              雲林人講乎你聽
-            </h1>
-            <p className="mt-1 text-xs leading-relaxed text-stone-600 sm:text-base">
-              咱的雲林，咱的聲音。不吵架、不貼標籤，讓每一個在乎都能被看見、被統計。
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-            <button
-              type="button"
-              onClick={() => setCreateOpen(true)}
-              className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-700 px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-800 sm:px-6 sm:text-sm"
-            >
-              <Megaphone className="h-4 w-4 shrink-0" />
-              我要發聲
-            </button>
-            <a
-              href="#issues-feed"
-              className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-800 transition hover:bg-stone-50 sm:px-5 sm:text-sm"
-            >
-              <Heart className="h-4 w-4 shrink-0 text-rose-500" />
-              看大家在乎什麼
-            </a>
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-3">
+            <BrandLogo className="h-11 w-11 shrink-0 sm:h-14 sm:w-14" />
+            <div className="min-w-0">
+              <h1 className="text-2xl font-extrabold tracking-tight text-stone-900 sm:text-3xl">
+                雲林人講乎你聽
+              </h1>
+              <p className="mt-1 text-xs leading-relaxed text-stone-600 sm:text-sm">
+                咱的雲林，咱的聲音。不吵架、不貼標籤，讓每一個在乎都能被看見、被統計。
+              </p>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
