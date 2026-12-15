@@ -96,9 +96,37 @@ export default async function IssueOpenGraphImage({
             paddingTop: "24px",
           }}
         >
-          <span style={{ fontSize: "26px", fontWeight: 700, color: "#047857" }}>
-            雲林人講乎你聽｜咱的雲林，咱的聲音
-          </span>
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <svg
+              width="42"
+              height="42"
+              viewBox="0 0 40 40"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <rect width="40" height="40" rx="11" fill="#047857" />
+              <path
+                d="M11 13.5C11 11.567 12.567 10 14.5 10H25.5C27.433 10 29 11.567 29 13.5V22.5C29 24.433 27.433 26 25.5 26H18.2L13.5 29.8C12.85 30.32 11.9 29.86 11.9 29.02V26H14.5"
+                stroke="#ffffff"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M11 13.5V23C11 24.657 12.343 26 14 26"
+                stroke="#ffffff"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
+              <path
+                d="M20 22.3C20 22.3 15.6 19.45 15.6 16.55C15.6 15.2 16.65 14.2 17.95 14.2C18.8 14.2 19.55 14.68 20 15.38C20.45 14.68 21.2 14.2 22.05 14.2C23.35 14.2 24.4 15.2 24.4 16.55C24.4 19.45 20 22.3 20 22.3Z"
+                fill="#fda4af"
+              />
+            </svg>
+            <span style={{ fontSize: "26px", fontWeight: 700, color: "#047857" }}>
+              雲林人講乎你聽｜咱的雲林，咱的聲音
+            </span>
+          </div>
           <div
             style={{
               display: "flex",

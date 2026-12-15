@@ -19,35 +19,53 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "64px",
-          background: "linear-gradient(135deg, #ecfdf5 0%, #fafaf9 55%, #fff1f2 100%)",
+          background:
+            "linear-gradient(135deg, #ecfdf5 0%, #fafaf9 55%, #fff1f2 100%)",
           color: "#1c1917",
           fontFamily: "sans-serif",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-          <div
-            style={{
-              width: "56px",
-              height: "56px",
-              borderRadius: "14px",
-              background: "#047857",
-              color: "#ffffff",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: "28px",
-              fontWeight: 800,
-            }}
+        <div style={{ display: "flex", alignItems: "center", gap: "18px" }}>
+          <svg
+            width="64"
+            height="64"
+            viewBox="0 0 40 40"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
           >
-            雲
-          </div>
+            <rect width="40" height="40" rx="11" fill="#047857" />
+            <path
+              d="M11 13.5C11 11.567 12.567 10 14.5 10H25.5C27.433 10 29 11.567 29 13.5V22.5C29 24.433 27.433 26 25.5 26H18.2L13.5 29.8C12.85 30.32 11.9 29.86 11.9 29.02V26H14.5"
+              stroke="#ffffff"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M11 13.5V23C11 24.657 12.343 26 14 26"
+              stroke="#ffffff"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+            />
+            <path
+              d="M20 22.3C20 22.3 15.6 19.45 15.6 16.55C15.6 15.2 16.65 14.2 17.95 14.2C18.8 14.2 19.55 14.68 20 15.38C20.45 14.68 21.2 14.2 22.05 14.2C23.35 14.2 24.4 15.2 24.4 16.55C24.4 19.45 20 22.3 20 22.3Z"
+              fill="#fda4af"
+            />
+            <path
+              d="M31.8 11.2C32.9 12.4 33.5 13.9 33.5 15.5"
+              stroke="#a7f3d0"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </svg>
+
           <div
             style={{
-              padding: "8px 18px",
+              padding: "10px 20px",
               borderRadius: "999px",
               background: "#d1fae5",
               color: "#065f46",
-              fontSize: "22px",
+              fontSize: "24px",
               fontWeight: 700,
             }}
           >
@@ -82,10 +100,21 @@ export default function OpenGraphImage() {
             color: "#57534e",
           }}
         >
-          <span>我要發聲 ・ 我也在乎 ・ 20 鄉鎮市民意彙整</span>
-          <span style={{ color: "#047857", fontWeight: 700 }}>
-            yunlin-voice
-          </span>
+          <span>排隊發聲 ・ 我也在乎 ・ 把日常心聲變成公共待辦</span>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <svg width="34" height="34" viewBox="0 0 32 32" fill="none">
+              <circle cx="16" cy="16" r="15" fill="#fef3c7" />
+              <path d="M16 5.5V8" stroke="#78350f" strokeWidth="2.2" strokeLinecap="round" />
+              <path d="M8.5 13C8.5 9.5 11.8 7.5 16 7.5C20.2 7.5 23.5 9.5 23.5 13H8.5Z" fill="#92400e" />
+              <path d="M9.5 13H22.5C22.5 19.8 19.6 25.5 16 26C12.4 25.5 9.5 19.8 9.5 13Z" fill="#f59e0b" />
+              <circle cx="13.8" cy="17.5" r="1.1" fill="#451a03" />
+              <circle cx="18.2" cy="17.5" r="1.1" fill="#451a03" />
+              <path d="M14.5 20.2C15.5 21 16.5 21 17.5 20.2" stroke="#451a03" strokeWidth="1.3" strokeLinecap="round" fill="none" />
+            </svg>
+            <span style={{ color: "#047857", fontWeight: 700 }}>
+              yunlin-voice.pages.dev
+            </span>
+          </div>
         </div>
       </div>
     ),
