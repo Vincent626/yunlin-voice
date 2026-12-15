@@ -43,6 +43,7 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
   const [content, setContent] = useState("");
   const [photos, setPhotos] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -109,19 +110,37 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
         setError("單張照片大小請勿超過 5MB");
         return;
       }
-      const dataUrl = await new Promise<string>((resolve) => {
+      const compressedDataUrl = await new Promise<string>((resolve) => {
         const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result));
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 960;
+            const scale = img.width > maxW ? maxW / img.width : 1;
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext("2d");
+            if (!ctx) {
+              resolve(String(reader.result));
+              return;
+            }
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", 0.72));
+          };
+          img.onerror = () => resolve(String(reader.result));
+          img.src = String(reader.result);
+        };
         reader.readAsDataURL(file);
       });
-      nextUrls.push(dataUrl);
+      nextUrls.push(compressedDataUrl);
     }
 
     setPhotos((prev) => [...prev, ...nextUrls]);
     e.target.value = "";
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
@@ -134,7 +153,8 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
       return;
     }
 
-    const res = createIssue({
+    setSubmitting(true);
+    const res = await createIssue({
       title,
       township,
       locationDetail,
@@ -143,6 +163,7 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
       content,
       photos,
     });
+    setSubmitting(false);
 
     if (!res.ok) {
       setError(res.message ?? "送出失敗，請稍後再試");
@@ -195,12 +216,11 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
           onSubmit={handleSubmit}
           className="flex-1 space-y-4 overflow-y-auto px-5 py-4 [scrollbar-width:thin] sm:px-6"
         >
-          <div className="flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs leading-relaxed text-sky-900">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
+          <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs leading-relaxed text-emerald-950">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
             <span>
-              <strong>體驗模式提醒：</strong>
-              目前為 UI / UX 體驗階段，您送出的內容與照片僅暫存於個人瀏覽器本地，
-              <strong>不會寫入任何伺服器或資料庫</strong>。
+              <strong>封測階段說明（Cloudflare D1）：</strong>
+              您送出的發聲與壓縮照片會寫入封測資料庫，所有鄉親皆可看見；封測結束正式上線前資料可能重置，請勿上傳含個資之圖片。
             </span>
           </div>
 
@@ -421,9 +441,10 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
           <button
             type="submit"
             form="create-issue-form"
-            className="rounded-xl bg-emerald-700 px-5 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800"
+            disabled={submitting}
+            className="rounded-xl bg-emerald-700 px-5 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-60"
           >
-            送出發聲
+            {submitting ? "送出寫入中…" : "送出發聲"}
           </button>
         </div>
       </div>

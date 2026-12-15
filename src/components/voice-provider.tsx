@@ -1,7 +1,11 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { BASE_PARTICIPANTS_COUNT, INITIAL_ISSUES, INITIAL_REPORTS } from "@/lib/mock-data";
+import {
+  BASE_PARTICIPANTS_COUNT,
+  INITIAL_ISSUES,
+  INITIAL_REPORTS,
+} from "@/lib/mock-data";
 import { formatSerial } from "@/lib/utils";
 import type {
   CreateIssueInput,
@@ -12,14 +16,8 @@ import type {
   UserRole,
 } from "@/lib/types";
 
-const STORAGE_KEY = "yunlin-voice-mock-v1";
-
-interface StoredState {
-  issues: Issue[];
-  concernedIds: string[];
-  reports: IssueReport[];
-  role: UserRole;
-}
+const CLIENT_ID_KEY = "yunlin-voice-beta-client-id";
+const ROLE_KEY = "yunlin-voice-beta-role";
 
 interface VoiceContextValue {
   issues: Issue[];
@@ -27,12 +25,20 @@ interface VoiceContextValue {
   reports: IssueReport[];
   role: UserRole;
   isHydrated: boolean;
+  isD1Connected: boolean;
   setRole: (role: UserRole) => void;
   toggleConcern: (issueId: string) => { ok: boolean; message?: string };
-  createIssue: (input: CreateIssueInput) => { ok: boolean; issue?: Issue; message?: string };
+  createIssue: (
+    input: CreateIssueInput
+  ) => Promise<{ ok: boolean; issue?: Issue; message?: string }>;
   updateIssue: (
     issueId: string,
-    patch: Partial<Pick<Issue, "title" | "content" | "township" | "category" | "locationDetail" | "status">>
+    patch: Partial<
+      Pick<
+        Issue,
+        "title" | "content" | "township" | "category" | "locationDetail" | "status"
+      >
+    >
   ) => void;
   updateIssueStatus: (issueId: string, status: IssueStatus) => void;
   reportIssue: (issueId: string, reason: string) => { ok: boolean; message?: string };
@@ -48,104 +54,182 @@ interface VoiceContextValue {
 
 const VoiceContext = createContext<VoiceContextValue | null>(null);
 
-const defaultState: StoredState = {
-  issues: INITIAL_ISSUES,
-  concernedIds: ["issue-1"],
-  reports: INITIAL_REPORTS,
-  role: "user",
-};
+function getOrCreateClientId(): string {
+  try {
+    const existing = window.localStorage.getItem(CLIENT_ID_KEY);
+    if (existing) return existing;
+    const created = `beta-${crypto.randomUUID().slice(0, 12)}`;
+    window.localStorage.setItem(CLIENT_ID_KEY, created);
+    return created;
+  } catch {
+    return "beta-anon";
+  }
+}
 
 export function VoiceProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<StoredState>(defaultState);
+  const [issues, setIssues] = useState<Issue[]>(INITIAL_ISSUES);
+  const [concernedIds, setConcernedIds] = useState<string[]>([]);
+  const [reports, setReports] = useState<IssueReport[]>(INITIAL_REPORTS);
+  const [role, setRoleState] = useState<UserRole>("user");
+  const [clientId, setClientId] = useState<string>("beta-anon");
   const [isHydrated, setIsHydrated] = useState(false);
+  const [isD1Connected, setIsD1Connected] = useState(false);
+
+  const loadFromD1 = async (cid: string) => {
+    try {
+      const res = await fetch(
+        `/api/bootstrap?clientId=${encodeURIComponent(cid)}`,
+        { cache: "no-store" }
+      );
+      if (!res.ok) return false;
+      const data = (await res.json()) as {
+        issues?: Issue[];
+        concernedIds?: string[];
+        reports?: IssueReport[];
+      };
+      if (Array.isArray(data.issues)) {
+        setIssues(data.issues);
+      }
+      if (Array.isArray(data.concernedIds)) {
+        setConcernedIds(data.concernedIds);
+      }
+      if (Array.isArray(data.reports)) {
+        setReports(data.reports);
+      }
+      setIsD1Connected(true);
+      return true;
+    } catch {
+      return false;
+    }
+  };
 
   useEffect(() => {
+    const cid = getOrCreateClientId();
+    setClientId(cid);
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<StoredState>;
-        const rawIssues = Array.isArray(parsed.issues)
-          ? parsed.issues
-          : INITIAL_ISSUES;
-        const normalizedIssues = rawIssues.map((issue, idx) => {
-          const serial = issue.serialNumber ?? rawIssues.length - idx;
-          return {
-            ...issue,
-            serialNumber: serial,
-            createdByName: formatSerial(serial),
-          };
-        });
-        setState({
-          issues: normalizedIssues,
-          concernedIds: Array.isArray(parsed.concernedIds) ? parsed.concernedIds : ["issue-1"],
-          reports: Array.isArray(parsed.reports) ? parsed.reports : INITIAL_REPORTS,
-          role: parsed.role ?? "user",
-        });
+      const savedRole = window.localStorage.getItem(ROLE_KEY) as UserRole | null;
+      if (savedRole === "guest" || savedRole === "user" || savedRole === "admin") {
+        setRoleState(savedRole);
       }
     } catch {
-      // Ignore malformed localStorage
-    } finally {
-      setIsHydrated(true);
+      // ignore
     }
+
+    loadFromD1(cid).finally(() => {
+      setIsHydrated(true);
+    });
   }, []);
 
-  useEffect(() => {
-    if (!isHydrated) return;
+  const setRole = (nextRole: UserRole) => {
+    setRoleState(nextRole);
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      window.localStorage.setItem(ROLE_KEY, nextRole);
     } catch {
-      // Ignore storage quota errors
+      // ignore
     }
-  }, [state, isHydrated]);
-
-  const setRole = (role: UserRole) => {
-    setState((prev) => ({ ...prev, role }));
   };
 
   const toggleConcern = (issueId: string) => {
-    if (state.role === "guest") {
+    if (role === "guest") {
       return {
         ok: false,
-        message: "請先切換為「雲林縣民」模擬登入狀態，即可點擊我也在乎。",
+        message: "請先於上方切換為「雲林縣民」身分，即可點擊我也在乎。",
       };
     }
 
-    setState((prev) => {
-      const already = prev.concernedIds.includes(issueId);
-      const delta = already ? -1 : 1;
-      const concernedIds = already
-        ? prev.concernedIds.filter((id) => id !== issueId)
-        : [...prev.concernedIds, issueId];
+    const already = concernedIds.includes(issueId);
+    const delta = already ? -1 : 1;
 
-      const issues = prev.issues.map((issue) => {
-        if (issue.id !== issueId) return issue;
-        return {
-          ...issue,
-          concernsCount: Math.max(0, issue.concernsCount + delta),
-          weeklyConcernsCount: Math.max(0, issue.weeklyConcernsCount + delta),
-          monthlyConcernsCount: Math.max(0, issue.monthlyConcernsCount + delta),
-        };
-      });
+    setConcernedIds((prev) =>
+      already ? prev.filter((id) => id !== issueId) : [...prev, issueId]
+    );
+    setIssues((prev) =>
+      prev.map((issue) =>
+        issue.id === issueId
+          ? {
+              ...issue,
+              concernsCount: Math.max(0, issue.concernsCount + delta),
+              weeklyConcernsCount: Math.max(0, issue.weeklyConcernsCount + delta),
+              monthlyConcernsCount: Math.max(
+                0,
+                issue.monthlyConcernsCount + delta
+              ),
+            }
+          : issue
+      )
+    );
 
-      return { ...prev, concernedIds, issues };
-    });
+    if (isD1Connected) {
+      fetch(`/api/issues/${encodeURIComponent(issueId)}/concern`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clientId }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data: { concerned?: boolean; concernsCount?: number } | null) => {
+          if (!data || typeof data.concernsCount !== "number") return;
+          setIssues((prev) =>
+            prev.map((i) =>
+              i.id === issueId
+                ? {
+                    ...i,
+                    concernsCount: data.concernsCount!,
+                    weeklyConcernsCount: data.concernsCount!,
+                    monthlyConcernsCount: data.concernsCount!,
+                  }
+                : i
+            )
+          );
+        })
+        .catch(() => {
+          // keep optimistic state
+        });
+    }
 
     return { ok: true };
   };
 
-  const createIssue = (input: CreateIssueInput) => {
-    if (state.role === "guest") {
+  const createIssue = async (input: CreateIssueInput) => {
+    if (role === "guest") {
       return {
         ok: false,
-        message: "請先登入（右上角切換為「雲林縣民」）再發表議題。",
+        message: "請先於上方切換為「雲林縣民」再發表議題。",
       };
     }
 
+    if (isD1Connected) {
+      try {
+        const res = await fetch("/api/issues", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            clientId,
+            title: input.title.trim(),
+            content: input.content.trim(),
+            township: input.township,
+            locationDetail: input.locationDetail?.trim(),
+            category: input.category,
+            photos: input.photos,
+          }),
+        });
+        if (!res.ok) {
+          const err = (await res.json()) as { error?: string };
+          return { ok: false, message: err.error ?? "送出失敗，請稍後再試" };
+        }
+        const data = (await res.json()) as { issue: Issue };
+        setIssues((prev) => [data.issue, ...prev]);
+        setConcernedIds((prev) => [...prev, data.issue.id]);
+        return { ok: true, issue: data.issue };
+      } catch {
+        return { ok: false, message: "網路連線失敗，無法寫入 D1 資料庫" };
+      }
+    }
+
+    // Fallback when running pure `next dev` locally without Pages Functions
     const nowIso = new Date().toISOString();
     const id = `issue-${Date.now()}`;
     const nextSerial =
-      state.issues.reduce((max, i) => Math.max(max, i.serialNumber ?? 0), 0) +
-      1;
+      issues.reduce((max, i) => Math.max(max, i.serialNumber ?? 0), 0) + 1;
     const newIssue: Issue = {
       id,
       serialNumber: nextSerial,
@@ -158,9 +242,9 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
       concernsCount: 1,
       weeklyConcernsCount: 1,
       monthlyConcernsCount: 1,
-      createdBy: "demo-user",
+      createdBy: clientId,
       createdByName: formatSerial(nextSerial),
-      cropAvatarId: input.cropAvatarId,
+      cropAvatarId: "nut",
       createdAt: nowIso,
       updatedAt: nowIso,
       photos: input.photos.map((url, idx) => ({
@@ -169,28 +253,35 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
         sortOrder: idx,
       })),
     };
-
-    setState((prev) => ({
-      ...prev,
-      issues: [newIssue, ...prev.issues],
-      concernedIds: [...prev.concernedIds, id],
-    }));
-
+    setIssues((prev) => [newIssue, ...prev]);
+    setConcernedIds((prev) => [...prev, id]);
     return { ok: true, issue: newIssue };
   };
 
   const updateIssue = (
     issueId: string,
-    patch: Partial<Pick<Issue, "title" | "content" | "township" | "category" | "locationDetail" | "status">>
+    patch: Partial<
+      Pick<
+        Issue,
+        "title" | "content" | "township" | "category" | "locationDetail" | "status"
+      >
+    >
   ) => {
-    setState((prev) => ({
-      ...prev,
-      issues: prev.issues.map((issue) =>
+    setIssues((prev) =>
+      prev.map((issue) =>
         issue.id === issueId
           ? { ...issue, ...patch, updatedAt: new Date().toISOString() }
           : issue
-      ),
-    }));
+      )
+    );
+
+    if (isD1Connected) {
+      fetch(`/api/issues/${encodeURIComponent(issueId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      }).catch(() => {});
+    }
   };
 
   const updateIssueStatus = (issueId: string, status: IssueStatus) => {
@@ -198,13 +289,10 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
   };
 
   const reportIssue = (issueId: string, reason: string) => {
-    if (state.role === "guest") {
-      return {
-        ok: false,
-        message: "請先登入後再進行檢舉。",
-      };
+    if (role === "guest") {
+      return { ok: false, message: "請先切換為「雲林縣民」再進行檢舉。" };
     }
-    const target = state.issues.find((i) => i.id === issueId);
+    const target = issues.find((i) => i.id === issueId);
     if (!target) return { ok: false, message: "找不到該議題" };
 
     const newReport: IssueReport = {
@@ -215,26 +303,37 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
       status: "pending",
       createdAt: new Date().toISOString(),
     };
+    setReports((prev) => [newReport, ...prev]);
 
-    setState((prev) => ({
-      ...prev,
-      reports: [newReport, ...prev.reports],
-    }));
+    if (isD1Connected) {
+      fetch(`/api/issues/${encodeURIComponent(issueId)}/report`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clientId, reason: reason.trim() }),
+      }).catch(() => {});
+    }
+
     return { ok: true };
   };
 
   const updateReportStatus = (reportId: string, status: ReportStatus) => {
-    setState((prev) => ({
-      ...prev,
-      reports: prev.reports.map((r) => (r.id === reportId ? { ...r, status } : r)),
-    }));
+    setReports((prev) =>
+      prev.map((r) => (r.id === reportId ? { ...r, status } : r))
+    );
+    if (isD1Connected) {
+      fetch(`/api/reports/${encodeURIComponent(reportId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      }).catch(() => {});
+    }
   };
 
   const resetDemoData = () => {
-    setState(defaultState);
+    loadFromD1(clientId);
   };
 
-  const activeIssues = state.issues.filter((i) => i.status === "active");
+  const activeIssues = issues.filter((i) => i.status === "active");
   const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
   const monthlyNewIssues = activeIssues.filter(
     (i) => new Date(i.createdAt).getTime() >= thirtyDaysAgo
@@ -244,11 +343,12 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
   return (
     <VoiceContext.Provider
       value={{
-        issues: state.issues,
-        concernedIds: state.concernedIds,
-        reports: state.reports,
-        role: state.role,
+        issues,
+        concernedIds,
+        reports,
+        role,
         isHydrated,
+        isD1Connected,
         setRole,
         toggleConcern,
         createIssue,
@@ -260,7 +360,8 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
         stats: {
           totalIssues: activeIssues.length,
           participantsCount:
-            BASE_PARTICIPANTS_COUNT + Math.max(0, state.issues.length - INITIAL_ISSUES.length),
+            BASE_PARTICIPANTS_COUNT +
+            Math.max(0, issues.length - INITIAL_ISSUES.length),
           monthlyNewIssues,
           totalConcerns,
         },

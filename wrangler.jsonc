@@ -5,5 +5,13 @@
   "compatibility_flags": [
     "nodejs_compat"
   ],
-  "pages_build_output_dir": "out"
+  "pages_build_output_dir": "out",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "yunlin-voice-db",
+      "database_id": "b1b766e5-ef60-40af-ae14-8acd0c7fe259",
+      "migrations_dir": "migrations"
+    }
+  ]
 }

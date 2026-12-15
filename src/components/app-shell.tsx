@@ -61,7 +61,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </button>
         </div>
         <p className="mt-2 text-[11px] text-stone-400">
-          目前為 UI / UX 體驗版（資料僅暫存於瀏覽器本地，不會寫入伺服器或資料庫）
+          目前為封測階段（已串接 Cloudflare D1 資料庫・尚未開放正式登入與 R2 原圖儲存）
         </p>
       </footer>
       <CreateIssueModal
