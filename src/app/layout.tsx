@@ -1,7 +1,15 @@
 import type { Metadata } from "next";
+import { Noto_Serif_TC } from "next/font/google";
 import { AppShell } from "@/components/app-shell";
 import { VoiceProvider } from "@/components/voice-provider";
 import "./globals.css";
+
+const notoSerifTC = Noto_Serif_TC({
+  subsets: ["latin"],
+  weight: ["600", "700", "900"],
+  variable: "--font-serif-tc",
+  display: "swap",
+});
 
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL || "https://yunlin-voice.pages.dev";
@@ -33,7 +41,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="zh-Hant">
+    <html lang="zh-Hant" className={notoSerifTC.variable}>
       <body className="min-h-screen antialiased">
         <VoiceProvider>
           <AppShell>{children}</AppShell>
