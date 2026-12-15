@@ -230,21 +230,31 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ clientId }),
       })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data: { concerned?: boolean; concernsCount?: number } | null) => {
-          if (!data || typeof data.concernsCount !== "number") return;
-          setIssues((prev) =>
-            prev.map((i) =>
-              i.id === issueId
-                ? {
-                    ...i,
-                    concernsCount: data.concernsCount!,
-                    weeklyConcernsCount: data.concernsCount!,
-                    monthlyConcernsCount: data.concernsCount!,
-                  }
-                : i
-            )
-          );
+        .then(async (r) => {
+          const data = (await r.json()) as {
+            concerned?: boolean;
+            concernsCount?: number;
+            error?: string;
+          };
+          if (!r.ok) {
+            await loadFromD1(clientId);
+            if (data.error) window.alert(data.error);
+            return;
+          }
+          if (typeof data.concernsCount === "number") {
+            setIssues((prev) =>
+              prev.map((i) =>
+                i.id === issueId
+                  ? {
+                      ...i,
+                      concernsCount: data.concernsCount!,
+                      weeklyConcernsCount: data.concernsCount!,
+                      monthlyConcernsCount: data.concernsCount!,
+                    }
+                  : i
+              )
+            );
+          }
         })
         .catch(() => {
           // revert optimistic update on network error

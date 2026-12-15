@@ -112,6 +112,18 @@ function isAuthorizedAdmin(request: Request, env: Env): boolean {
   return timingSafeEqual(headerToken, secret);
 }
 
+async function getClientIpHash(request: Request): Promise<string> {
+  const rawIp =
+    request.headers.get("CF-Connecting-IP") ||
+    request.headers.get("X-Forwarded-For")?.split(",")[0]?.trim() ||
+    "unknown";
+  const data = new TextEncoder().encode(`yunlin-voice-beta:${rawIp}`);
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 async function ensureBetaUser(db: D1Database, clientId: string) {
   const safeId = clientId.slice(0, 80);
   await db
@@ -298,12 +310,13 @@ export const onRequest = async (context: {
         return json({ error: "請選擇有效的議題類別" }, 400);
       }
 
-      // 基本防洗版速率限制：同一識別碼每小時最多 5 則
+      // 基本防洗版速率限制：同一識別碼或同一網路位置每小時最多 5 則
+      const ipHash = await getClientIpHash(request);
       const recentCountRow = await db
         .prepare(
-          "SELECT COUNT(*) AS cnt FROM issues WHERE created_by = ? AND created_at >= datetime('now', '-1 hour')"
+          "SELECT COUNT(*) AS cnt FROM issues WHERE (created_by = ? OR ip_hash = ?) AND created_at >= datetime('now', '-1 hour')"
         )
-        .bind(clientId)
+        .bind(clientId, ipHash)
         .first<{ cnt: number }>();
 
       if (Number(recentCountRow?.cnt ?? 0) >= 5) {
@@ -333,7 +346,7 @@ export const onRequest = async (context: {
       const statements: D1PreparedStatement[] = [
         db
           .prepare(
-            "INSERT INTO issues (id, serial_number, title, content, township, location_detail, category, status, concerns_count, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'active', 1, ?, ?, ?)"
+            "INSERT INTO issues (id, serial_number, title, content, township, location_detail, category, status, concerns_count, created_by, ip_hash, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'active', 1, ?, ?, ?, ?)"
           )
           .bind(
             issueId,
@@ -344,14 +357,15 @@ export const onRequest = async (context: {
             locationDetail,
             category,
             clientId,
+            ipHash,
             nowIso,
             nowIso
           ),
         db
           .prepare(
-            "INSERT OR IGNORE INTO concerns (id, issue_id, user_id, created_at) VALUES (?, ?, ?, ?)"
+            "INSERT OR IGNORE INTO concerns (id, issue_id, user_id, ip_hash, created_at) VALUES (?, ?, ?, ?, ?)"
           )
-          .bind(crypto.randomUUID(), issueId, clientId, nowIso),
+          .bind(crypto.randomUUID(), issueId, clientId, ipHash, nowIso),
       ];
 
       safePhotos.forEach((photoUrl, idx) => {
@@ -414,6 +428,8 @@ export const onRequest = async (context: {
         return json({ error: "找不到該公開議題" }, 404);
       }
 
+      const ipHash = await getClientIpHash(request);
+
       await ensureBetaUser(db, clientId);
 
       const existing = await db
@@ -435,15 +451,42 @@ export const onRequest = async (context: {
             .bind(issueId),
         ]);
       } else {
+        // 第一層防洗票：速率限制（每分鐘最多 12 次）+ 同網路位置單題上限 3 票
+        const [rateRow, ipCapRow] = await Promise.all([
+          db
+            .prepare(
+              "SELECT COUNT(*) AS cnt FROM concerns WHERE ip_hash = ? AND created_at >= datetime('now', '-1 minute')"
+            )
+            .bind(ipHash)
+            .first<{ cnt: number }>(),
+          db
+            .prepare(
+              "SELECT COUNT(*) AS cnt FROM concerns WHERE issue_id = ? AND ip_hash = ?"
+            )
+            .bind(issueId, ipHash)
+            .first<{ cnt: number }>(),
+        ]);
+
+        if (Number(rateRow?.cnt ?? 0) >= 12) {
+          return json({ error: "點擊過於頻繁，請稍候一分鐘再試" }, 429);
+        }
+        if (Number(ipCapRow?.cnt ?? 0) >= 3) {
+          return json(
+            { error: "同一網路位置對此議題的支持已達封測上限，感謝您的參與！" },
+            429
+          );
+        }
+
         await db.batch([
           db
             .prepare(
-              "INSERT INTO concerns (id, issue_id, user_id, created_at) VALUES (?, ?, ?, ?)"
+              "INSERT INTO concerns (id, issue_id, user_id, ip_hash, created_at) VALUES (?, ?, ?, ?, ?)"
             )
             .bind(
               crypto.randomUUID(),
               issueId,
               clientId,
+              ipHash,
               new Date().toISOString()
             ),
           db
