@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { CategoryIcon } from "@/components/category-icon";
-import { CreateIssueModal } from "@/components/create-issue-modal";
 import { IssueCarousel } from "@/components/issue-carousel";
 import { SocialShare } from "@/components/social-share";
 import { useVoice } from "@/components/voice-provider";
@@ -24,7 +23,6 @@ import { cn } from "@/lib/utils";
 export default function HomePage() {
   const { issues, stats } = useVoice();
 
-  const [createOpen, setCreateOpen] = useState(false);
   const [keyword, setKeyword] = useState("");
   const [township, setTownship] = useState<string>("全部鄉鎮");
   const [category, setCategory] = useState<string>("全部類別");
@@ -288,11 +286,6 @@ export default function HomePage() {
           </div>
         </div>
       </section>
-
-      <CreateIssueModal
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-      />
     </main>
   );
 }
