@@ -21,7 +21,7 @@ import { ISSUE_CATEGORIES, YUNLIN_TOWNSHIPS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 export default function HomePage() {
-  const { issues, stats } = useVoice();
+  const { issues, stats, isHydrated } = useVoice();
 
   const [keyword, setKeyword] = useState("");
   const [township, setTownship] = useState<string>("全部鄉鎮");
@@ -141,7 +141,12 @@ export default function HomePage() {
           </div>
         </div>
 
-        {filteredIssues.length === 0 ? (
+        {!isHydrated ? (
+          <div className="space-y-3">
+            <div className="h-6 w-48 animate-pulse rounded-full bg-stone-200" />
+            <div className="min-h-[320px] animate-pulse rounded-3xl bg-stone-200/80 p-8" />
+          </div>
+        ) : filteredIssues.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-stone-300 bg-white p-10 text-center">
             <p className="text-sm font-medium text-stone-700">
               找不到符合條件的議題

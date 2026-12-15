@@ -11,3 +11,31 @@ body {
   color: #1c1917;
   font-feature-settings: "rlig" 1, "calt" 1;
 }
+
+@keyframes queueProgress {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+@keyframes soundwaveExpand {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.72;
+  }
+  100% {
+    transform: scale(2.5);
+    opacity: 0;
+  }
+}
+
+.animate-queue-progress {
+  animation: queueProgress 6000ms linear forwards;
+}
+
+.animate-soundwave-ring {
+  animation: soundwaveExpand 3.3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}

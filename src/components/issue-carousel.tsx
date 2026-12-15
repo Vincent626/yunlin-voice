@@ -35,11 +35,22 @@ const CARD_THEMES = [
 
 const AUTO_ADVANCE_MS = 6000;
 
+const IDLE_RIPPLE_SPOTS = [
+  { left: "84%", top: "20%" },
+  { left: "18%", top: "74%" },
+  { left: "78%", top: "76%" },
+  { left: "24%", top: "22%" },
+  { left: "54%", top: "18%" },
+] as const;
+
 export function IssueCarousel({ title, subtitle, issues }: IssueCarouselProps) {
   const { concernedIds, toggleConcern } = useVoice();
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+  const [cursorPos, setCursorPos] = useState<{ x: number; y: number } | null>(
+    null
+  );
 
   useEffect(() => {
     if (activeIndex >= issues.length) {
@@ -183,6 +194,20 @@ export function IssueCarousel({ title, subtitle, issues }: IssueCarouselProps) {
             return (
               <article
                 key={issue.id}
+                onMouseMove={
+                  isFront
+                    ? (e) => {
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        setCursorPos({
+                          x: e.clientX - rect.left,
+                          y: e.clientY - rect.top,
+                        });
+                      }
+                    : undefined
+                }
+                onMouseLeave={
+                  isFront ? () => setCursorPos(null) : undefined
+                }
                 style={{
                   transform: `translateY(${offset * 14}px) scale(${
                     1 - offset * 0.04
@@ -204,33 +229,46 @@ export function IssueCarousel({ title, subtitle, issues }: IssueCarouselProps) {
                       key={`${issue.id}-${isPaused || isHovered}`}
                       className={cn(
                         "h-full bg-emerald-400",
-                        isPaused || isHovered ? "w-0" : "w-full transition-all duration-[6000ms] ease-linear"
+                        isPaused || isHovered
+                          ? "w-0"
+                          : "animate-queue-progress"
                       )}
-                      style={{
-                        animation:
-                          isPaused || isHovered
-                            ? "none"
-                            : `queueProgress ${AUTO_ADVANCE_MS}ms linear forwards`,
-                      }}
                     />
                   </div>
                 )}
 
                 <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-white/10 blur-2xl" />
 
-                {/* 音波擴散視覺效果（僅前景發聲中卡片） */}
+                {/* 音波擴散視覺效果（隨滑鼠移動或依卡片隨機位置） */}
                 {isFront && (
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -right-8 -top-8 flex h-52 w-52 items-center justify-center"
+                    style={
+                      cursorPos
+                        ? {
+                            left: `${cursorPos.x}px`,
+                            top: `${cursorPos.y}px`,
+                            transform: "translate(-50%, -50%)",
+                          }
+                        : {
+                            left: IDLE_RIPPLE_SPOTS[
+                              safeIndex % IDLE_RIPPLE_SPOTS.length
+                            ].left,
+                            top: IDLE_RIPPLE_SPOTS[
+                              safeIndex % IDLE_RIPPLE_SPOTS.length
+                            ].top,
+                            transform: "translate(-50%, -50%)",
+                          }
+                    }
+                    className="pointer-events-none absolute flex h-44 w-44 items-center justify-center transition-[left,top] duration-150 ease-out"
                   >
-                    <span className="soundwave-ring absolute h-24 w-24 rounded-full border border-emerald-300/35" />
+                    <span className="animate-soundwave-ring absolute h-20 w-20 rounded-full border border-emerald-300/35" />
                     <span
-                      className="soundwave-ring absolute h-24 w-24 rounded-full border border-emerald-200/30"
+                      className="animate-soundwave-ring absolute h-20 w-20 rounded-full border border-emerald-200/30"
                       style={{ animationDelay: "1.1s" }}
                     />
                     <span
-                      className="soundwave-ring absolute h-24 w-24 rounded-full border border-white/20"
+                      className="animate-soundwave-ring absolute h-20 w-20 rounded-full border border-white/20"
                       style={{ animationDelay: "2.2s" }}
                     />
                   </div>
@@ -343,29 +381,6 @@ export function IssueCarousel({ title, subtitle, issues }: IssueCarouselProps) {
         </div>
       )}
 
-      <style jsx>{`
-        @keyframes queueProgress {
-          from {
-            width: 0%;
-          }
-          to {
-            width: 100%;
-          }
-        }
-        @keyframes soundwaveExpand {
-          0% {
-            transform: scale(0.5);
-            opacity: 0.7;
-          }
-          100% {
-            transform: scale(2.4);
-            opacity: 0;
-          }
-        }
-        .soundwave-ring {
-          animation: soundwaveExpand 3.3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-        }
-      `}</style>
       <span className="sr-only">{currentIssue.title}</span>
     </section>
   );
