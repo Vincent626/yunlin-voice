@@ -1,7 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CalendarDays, Clock, Flame, MapPin, Trophy } from "lucide-react";
+import {
+  ArrowUpDown,
+  CalendarDays,
+  Clock,
+  Flame,
+  MapPin,
+  Trophy,
+} from "lucide-react";
 import { IssueCard } from "@/components/issue-card";
 import { useVoice } from "@/components/voice-provider";
 import { YunlinMap } from "@/components/yunlin-map";
@@ -19,6 +26,7 @@ export default function RankingPage() {
   const { issues } = useVoice();
   const [range, setRange] = useState<RankingRange>("week");
   const [selectedTownship, setSelectedTownship] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<"concerns" | "latest">("concerns");
 
   const activeIssues = useMemo(
     () => issues.filter((i) => i.status === "active"),
@@ -31,13 +39,18 @@ export default function RankingPage() {
         selectedTownship ? i.township === selectedTownship : true
       )
       .sort((a, b) => {
+        if (sortBy === "latest") {
+          return (
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          );
+        }
         if (range === "week")
           return b.weeklyConcernsCount - a.weeklyConcernsCount;
         if (range === "month")
           return b.monthlyConcernsCount - a.monthlyConcernsCount;
         return b.concernsCount - a.concernsCount;
       });
-  }, [activeIssues, range, selectedTownship]);
+  }, [activeIssues, range, selectedTownship, sortBy]);
 
   return (
     <main className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6 sm:py-8">
@@ -88,22 +101,38 @@ export default function RankingPage() {
 
       {/* 排行列表 */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between px-1 text-xs text-stone-500">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-stone-500">
           <span className="inline-flex items-center gap-1 font-medium text-stone-700">
             <MapPin className="h-3.5 w-3.5 text-emerald-700" />
             {selectedTownship
               ? `${selectedTownship} 議題排行（共 ${rankedIssues.length} 筆）`
               : `全雲林議題排行（共 ${rankedIssues.length} 筆）`}
           </span>
-          {selectedTownship && (
+
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setSelectedTownship(null)}
-              className="font-semibold text-emerald-700 hover:underline"
+              onClick={() =>
+                setSortBy((prev) =>
+                  prev === "concerns" ? "latest" : "concerns"
+                )
+              }
+              className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-medium text-stone-700 shadow-2xs transition hover:bg-stone-50"
             >
-              查看全縣排行
+              <ArrowUpDown className="h-3.5 w-3.5 text-stone-500" />
+              {sortBy === "concerns" ? "依在乎數" : "依最新時間"}
             </button>
-          )}
+
+            {selectedTownship && (
+              <button
+                type="button"
+                onClick={() => setSelectedTownship(null)}
+                className="font-semibold text-emerald-700 hover:underline"
+              >
+                查看全縣排行
+              </button>
+            )}
+          </div>
         </div>
 
         {rankedIssues.length === 0 ? (
