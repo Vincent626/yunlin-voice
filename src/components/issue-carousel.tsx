@@ -27,12 +27,20 @@ interface IssueCarouselProps {
   isLoading?: boolean;
 }
 
-const CARD_THEMES = [
-  "from-emerald-900 via-emerald-800 to-teal-900",
-  "from-stone-900 via-stone-800 to-emerald-950",
-  "from-teal-950 via-emerald-900 to-stone-900",
-  "from-slate-900 via-stone-900 to-emerald-900",
-] as const;
+const CATEGORY_THEMES: Record<string, string> = {
+  交通: "from-slate-900 via-blue-950 to-slate-900",
+  環境: "from-emerald-950 via-emerald-900 to-teal-900",
+  醫療: "from-rose-950 via-rose-900 to-stone-900",
+  農業: "from-amber-950 via-stone-900 to-amber-900",
+  教育: "from-indigo-950 via-indigo-900 to-slate-900",
+  觀光: "from-orange-950 via-stone-900 to-amber-950",
+  社福: "from-purple-950 via-purple-900 to-stone-900",
+  治安: "from-zinc-900 via-slate-900 to-zinc-950",
+  青年: "from-cyan-950 via-teal-900 to-slate-900",
+  其他: "from-stone-900 via-stone-800 to-stone-950",
+};
+
+const DEFAULT_CARD_THEME = "from-emerald-900 via-emerald-800 to-teal-900";
 
 const AUTO_ADVANCE_MS = 6000;
 
@@ -262,10 +270,11 @@ export function IssueCarousel({
       {/* 排隊發聲舞台 */}
       <div className="relative pb-6">
         <div className="relative mx-auto min-h-[320px] sm:min-h-[340px]">
-          {visibleLayers.map(({ issue, idx, offset }) => {
+          {visibleLayers.map(({ issue, offset }) => {
             const isFront = offset === 0;
             const isConcerned = concernedIds.includes(issue.id);
-            const gradient = CARD_THEMES[idx % CARD_THEMES.length];
+            const gradient =
+              CATEGORY_THEMES[issue.category] ?? DEFAULT_CARD_THEME;
 
             return (
               <article
