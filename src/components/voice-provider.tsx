@@ -144,7 +144,7 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
       }
       return { ok: true };
     } catch {
-      return { ok: false, message: "無法連線至管理員驗證 API" };
+      return { ok: false, message: "無法連線至管理員驗證服務" };
     }
   };
 
@@ -287,7 +287,7 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
         setConcernedIds((prev) => [...prev, data.issue.id]);
         return { ok: true, issue: data.issue };
       } catch {
-        return { ok: false, message: "網路連線失敗，無法寫入 D1 資料庫" };
+        return { ok: false, message: "網路連線失敗，請稍後再試" };
       }
     }
 

@@ -89,7 +89,7 @@ export default function AdminPage() {
               管理後台安全驗證
             </h1>
             <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
-              為確保 Cloudflare D1 資料完整性，管理員編輯、封存與刪除操作需先通過後端金鑰驗證。
+              為確保平台資料安全，管理員編輯、封存與刪除操作需先通過安全金鑰驗證。
             </p>
           </div>
 
@@ -97,7 +97,7 @@ export default function AdminPage() {
             <div>
               <label className="mb-1 flex items-center gap-1 text-xs font-semibold text-stone-700">
                 <KeyRound className="h-3.5 w-3.5 text-emerald-700" />
-                管理員金鑰（ADMIN_SECRET）
+                管理員安全金鑰
               </label>
               <input
                 type="password"
@@ -148,7 +148,7 @@ export default function AdminPage() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            重新同步 D1
+            重新整理資料
           </button>
           <button
             type="button"

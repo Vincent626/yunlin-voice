@@ -157,16 +157,8 @@ export function YunlinMap({
                   <path
                     d={town.d}
                     fill={fill}
-                    stroke={
-                      isSelected
-                        ? "#be123c"
-                        : isHovered
-                        ? "#064e3b"
-                        : concerns > 0
-                        ? "#ffffff"
-                        : "#cbd5e1"
-                    }
-                    strokeWidth={isSelected ? 3 : isHovered ? 2.4 : 1.4}
+                    stroke={concerns > 0 ? "#ffffff" : "#cbd5e1"}
+                    strokeWidth={1.4}
                     className="transition-colors duration-200"
                   />
                   <text
@@ -182,6 +174,23 @@ export function YunlinMap({
                     {town.name.replace(/[鄉鎮市]$/, "")}
                   </text>
                 </g>
+              );
+            })}
+
+            {/* 頂層高亮外框：避免被相鄰鄉鎮圖層遮蓋 */}
+            {YUNLIN_MAP_PATHS.filter(
+              (t) => t.name === hoveredTownship || t.name === selectedTownship
+            ).map((town) => {
+              const isSelected = selectedTownship === town.name;
+              return (
+                <path
+                  key={`highlight-${town.name}`}
+                  d={town.d}
+                  fill="none"
+                  stroke={isSelected ? "#be123c" : "#064e3b"}
+                  strokeWidth={isSelected ? 3 : 2.2}
+                  pointerEvents="none"
+                />
               );
             })}
           </svg>

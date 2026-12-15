@@ -219,8 +219,8 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
           <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs leading-relaxed text-emerald-950">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
             <span>
-              <strong>封測階段說明（Cloudflare D1）：</strong>
-              您送出的發聲與壓縮照片會寫入封測資料庫，所有鄉親皆可看見；封測結束正式上線前資料可能重置，請勿上傳含個資之圖片。
+              <strong>封測階段說明：</strong>
+              您送出的發聲與現場照片會公開顯示給所有鄉親；封測期間資料於正式版上線前可能重置，請勿上傳含個資之圖片。
             </span>
           </div>
 

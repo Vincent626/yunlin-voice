@@ -72,11 +72,11 @@ export function Navbar({ onOpenCreate }: NavbarProps) {
         <div className="flex shrink-0 items-center gap-2">
           <div
             className="hidden items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 md:flex"
-            title="模擬登入身分切換（DX 測試用）"
+            title="切換瀏覽身分"
           >
             <UserCircle2 className="h-3.5 w-3.5 text-stone-500" />
             <select
-              aria-label="模擬登入身分"
+              aria-label="切換瀏覽身分"
               value={role}
               onChange={(e) => setRole(e.target.value as UserRole)}
               className="bg-transparent text-xs font-medium text-stone-700 focus:outline-none"
@@ -101,9 +101,9 @@ export function Navbar({ onOpenCreate }: NavbarProps) {
         </div>
       </div>
 
-      {/* 手機版模擬身分切換列 */}
+      {/* 手機版身分切換列 */}
       <div className="flex items-center justify-between border-t border-stone-100 bg-stone-50/80 px-4 py-1.5 text-[11px] text-stone-600 md:hidden">
-        <span>模擬身分（DX 預覽）</span>
+        <span>目前瀏覽身分</span>
         <select
           aria-label="手機版模擬登入身分"
           value={role}

@@ -140,22 +140,22 @@ export function LegalModal({
             <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-3.5">
               <p className="flex items-center gap-1.5 text-xs font-bold text-stone-900">
                 <Code2 className="h-4 w-4 text-emerald-700" />
-                採用技術架構
+                平台設計特色
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-medium">
                 {[
-                  "Next.js 15",
-                  "TypeScript",
-                  "Tailwind CSS",
-                  "Lucide Icons",
-                  "Cloudflare Pages",
-                  "Cloudflare D1 / R2（規劃中）",
-                ].map((tech) => (
+                  "手機優先介面",
+                  "匿名流水號保護",
+                  "小堅果在地代表",
+                  "雲林 20 鄉鎮熱度地圖",
+                  "排隊發聲舞台",
+                  "即時民意統計",
+                ].map((feature) => (
                   <span
-                    key={tech}
+                    key={feature}
                     className="rounded-full border border-stone-200 bg-white px-2.5 py-0.5 text-stone-700"
                   >
-                    {tech}
+                    {feature}
                   </span>
                 ))}
               </div>
@@ -207,7 +207,7 @@ export function LegalModal({
               {
                 num: "#2",
                 title: "封測階段說明",
-                body: "本網站目前處於封測階段，已串接 Cloudflare D1 測試資料庫，您送出之議題與「我也在乎」次數會真實寫入並公開顯示；封測期間資料於正式版上線前可能重置，亦不構成正式市政陳情或法律效力。",
+                body: "本網站目前處於公開封測階段，您送出之議題與「我也在乎」次數皆會真實累積並公開顯示；封測期間資料於正式版上線前可能重置，亦不構成正式市政陳情或法律效力。",
               },
               {
                 num: "#3",
@@ -244,7 +244,7 @@ export function LegalModal({
               {
                 num: "#1",
                 title: "封測階段資料說明",
-                body: "封測階段已啟用 Cloudflare D1 資料庫儲存公共議題文字、壓縮後現場照片與在乎紀錄；瀏覽器僅儲存一組隨機匿名識別碼（localStorage）以防止重複點擊「我也在乎」，不會蒐集姓名、Email 等個人資料。",
+                body: "封測階段僅保存您公開送出的議題內容、現場照片與「我也在乎」統計；瀏覽器端僅暫存一組隨機匿名識別碼，用來避免重複點擊「我也在乎」，不會蒐集您的姓名、Email 或聯絡方式。",
               },
               {
                 num: "#2",
@@ -254,7 +254,7 @@ export function LegalModal({
               {
                 num: "#3",
                 title: "未來正式版資料使用原則",
-                body: "未來串接 Google OAuth 或 LINE Login 時，僅將帳號識別碼用於防止重複點擊「我也在乎」與基本防濫用驗證，絕不將個人資料販售或提供予第三方行銷使用。",
+                body: "未來正式版開放 Google 或 LINE 帳號登入時，僅用於驗證一人一票與防止惡意洗版，絕不將個人資料販售或提供予第三方行銷使用。",
               },
               {
                 num: "#4",
