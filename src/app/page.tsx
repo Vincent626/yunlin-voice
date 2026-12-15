@@ -86,7 +86,7 @@ export default function HomePage() {
           <div className="flex items-center justify-between">
             <p className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-stone-700">
               <TrendingUp className="h-4 w-4 text-emerald-700" />
-              本週雲林熱議焦點（點擊快速篩選）
+              焦點議題分類（點擊快速篩選）
             </p>
             {category !== "全部類別" && (
               <button
@@ -107,30 +107,52 @@ export default function HomePage() {
                   key={cat.name}
                   type="button"
                   onClick={() => setCategory(active ? "全部類別" : cat.name)}
+                  aria-pressed={active}
+                  style={
+                    active ? { background: theme.cardGradient } : undefined
+                  }
                   className={cn(
-                    "rounded-xl border p-2.5 text-left transition",
+                    "rounded-xl border p-2.5 text-left transition-all",
                     active
-                      ? `${theme.activeBorder} ${theme.activeBg}`
+                      ? "border-transparent text-white shadow-md ring-2 ring-stone-900/15 ring-offset-1"
                       : "border-stone-200 bg-stone-50/60 hover:border-stone-300"
                   )}
                 >
                   <div className="flex items-center justify-between text-xs">
-                    <span className="inline-flex items-center gap-1.5 font-bold text-stone-900">
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1.5 font-bold",
+                        active ? "text-white" : "text-stone-900"
+                      )}
+                    >
                       <CategoryIcon
                         category={cat.name}
-                        className={cn("h-3.5 w-3.5", theme.iconColor)}
+                        className={cn(
+                          "h-3.5 w-3.5",
+                          active ? "text-white" : theme.iconColor
+                        )}
                       />
                       {cat.name}
                     </span>
-                    <span className="tabular-nums font-semibold text-stone-700">
+                    <span
+                      className={cn(
+                        "tabular-nums font-semibold",
+                        active ? "text-white/95" : "text-stone-700"
+                      )}
+                    >
                       {cat.pct}%
                     </span>
                   </div>
-                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-stone-200">
+                  <div
+                    className={cn(
+                      "mt-1.5 h-1.5 w-full overflow-hidden rounded-full",
+                      active ? "bg-white/25" : "bg-stone-200"
+                    )}
+                  >
                     <div
                       className={cn(
                         "h-full rounded-full transition-all",
-                        theme.barColor
+                        active ? "bg-white" : theme.barColor
                       )}
                       style={{
                         width: `${cat.pct > 0 ? Math.max(8, cat.pct) : 0}%`,
