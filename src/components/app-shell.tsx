@@ -27,8 +27,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </a>
         </p>
         <p className="mt-1 text-[11px] text-stone-400">
-          目前為 UI / UX / DX 互動模擬版（資料暫存於瀏覽器本地，後續將串接
-          Cloudflare D1 &amp; R2）
+          目前為 UI / UX 體驗版（資料僅暫存於瀏覽器本地，不會寫入伺服器或資料庫）
         </p>
       </footer>
       <CreateIssueModal

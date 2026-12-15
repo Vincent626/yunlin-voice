@@ -1,21 +1,9 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  AlertCircle,
-  ChevronLeft,
-  ChevronRight,
-  Heart,
-  ImagePlus,
-  Sparkles,
-  X,
-} from "lucide-react";
-import {
-  CropAvatar,
-  getCropByTownship,
-  YUNLIN_CROPS,
-} from "@/components/crop-avatar";
+import { AlertCircle, Heart, ImagePlus, Sparkles, X } from "lucide-react";
+import { CropAvatar, NUT_AVATAR } from "@/components/crop-avatar";
 import {
   ALLOWED_PHOTO_MIME_TYPES,
   ISSUE_CATEGORIES,
@@ -26,6 +14,7 @@ import {
   type YunlinTownship,
 } from "@/lib/constants";
 import { useVoice } from "@/components/voice-provider";
+import { formatSerial } from "@/lib/utils";
 
 interface CreateIssueModalProps {
   open: boolean;
@@ -39,20 +28,15 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
   const [township, setTownship] = useState<YunlinTownship>("斗六市");
   const [locationDetail, setLocationDetail] = useState("");
   const [category, setCategory] = useState<IssueCategory>("交通");
-  const [cropAvatarId, setCropAvatarId] = useState<string>(
-    getCropByTownship("斗六市").id
-  );
   const [content, setContent] = useState("");
   const [photos, setPhotos] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const carouselRef = useRef<HTMLDivElement | null>(null);
 
-  const scrollCrops = (direction: "prev" | "next") => {
-    const el = carouselRef.current;
-    if (!el) return;
-    const offset = direction === "next" ? 220 : -220;
-    el.scrollBy({ left: offset, behavior: "smooth" });
-  };
+  const nextSerial = useMemo(
+    () =>
+      issues.reduce((max, i) => Math.max(max, i.serialNumber ?? 0), 0) + 1,
+    [issues]
+  );
 
   // 即時偵測同鄉鎮相似議題，避免分散在乎數
   const similarIssues = useMemo(() => {
@@ -81,7 +65,7 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
     if (!files.length) return;
 
     if (photos.length + files.length > MAX_PHOTOS_PER_ISSUE) {
-      setError(`最多只能上傳 ${MAX_PHOTOS_PER_ISSUE} 張照片`);
+      setError(`最多只能附上 ${MAX_PHOTOS_PER_ISSUE} 張現場照片`);
       return;
     }
 
@@ -92,11 +76,11 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
           file.type as (typeof ALLOWED_PHOTO_MIME_TYPES)[number]
         )
       ) {
-        setError("僅支援 JPG、PNG、WebP 格式圖片");
+        setError("僅支援 JPG、PNG 或 WebP 格式圖片");
         return;
       }
       if (file.size > MAX_PHOTO_SIZE_BYTES) {
-        setError("單張照片大小不可超過 5MB");
+        setError("單張照片大小請勿超過 5MB");
         return;
       }
       const dataUrl = await new Promise<string>((resolve) => {
@@ -116,11 +100,11 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
     setError(null);
 
     if (title.trim().length < 4) {
-      setError("標題請至少輸入 4 個字，讓大家一眼看懂問題核心。");
+      setError("標題請至少輸入 4 個字，讓鄉親一眼看懂您關心的事。");
       return;
     }
     if (content.trim().length < 10) {
-      setError("內容請至少輸入 10 個字，說明現況或改善建議。");
+      setError("內容請至少輸入 10 個字，簡單說明現況或期待的改善方向。");
       return;
     }
 
@@ -129,13 +113,13 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
       township,
       locationDetail,
       category,
-      cropAvatarId,
+      cropAvatarId: NUT_AVATAR.id,
       content,
       photos,
     });
 
     if (!res.ok) {
-      setError(res.message ?? "發表失敗");
+      setError(res.message ?? "送出失敗，請稍後再試");
       return;
     }
 
@@ -163,7 +147,7 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
               我要發聲
             </h2>
             <p className="text-xs text-stone-500">
-              理性描述問題與改善建議，讓更多雲林鄉親一起「在乎」。
+              說出生活裡卡住的地方，讓更多雲林人一起按下「我也在乎」。
             </p>
           </div>
           <button
@@ -180,15 +164,34 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
           <span>
             <strong>體驗模式提醒：</strong>
-            本專案目前為 UI / UX 體驗階段，您送出的內容與照片僅暫存於個人瀏覽器本地，<strong>不會寫入任何伺服器或資料庫</strong>。
+            目前為 UI / UX 體驗階段，您送出的內容與照片僅暫存於個人瀏覽器本地，
+            <strong>不會寫入任何伺服器或資料庫</strong>。
           </span>
         </div>
 
+        <div className="mt-3 flex items-center justify-between rounded-xl border border-amber-200/80 bg-amber-50/70 px-3.5 py-2.5">
+          <div className="flex items-center gap-2.5">
+            <CropAvatar size="md" />
+            <div className="text-xs">
+              <p className="font-semibold text-stone-800">
+                本次將以{" "}
+                <span className="font-mono text-emerald-800">
+                  {formatSerial(nextSerial)}
+                </span>{" "}
+                ・{NUT_AVATAR.name} 匿名發聲
+              </p>
+              <p className="text-[11px] text-stone-500">
+                不公開個人姓名，讓焦點回到公共議題本身
+              </p>
+            </div>
+          </div>
+        </div>
+
         {role === "guest" && (
-          <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+          <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
-              目前為「訪客」狀態，請先於右上角切換為「雲林縣民」即可模擬發聲送出。
+              目前為「訪客」狀態，請先於右上角切換為「雲林縣民」即可模擬送出。
             </span>
           </div>
         )}
@@ -201,11 +204,7 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
               </label>
               <select
                 value={township}
-                onChange={(e) => {
-                  const next = e.target.value as YunlinTownship;
-                  setTownship(next);
-                  setCropAvatarId(getCropByTownship(next).id);
-                }}
+                onChange={(e) => setTownship(e.target.value as YunlinTownship)}
                 className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-emerald-600 focus:outline-none"
               >
                 {YUNLIN_TOWNSHIPS.map((t) => (
@@ -236,13 +235,13 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-stone-700">
-              議題標題 *
+              一句話點出問題（標題）*
             </label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="例如：斗六火車站停車位不足"
+              placeholder="例如：斗六火車站前後站機車停車位嚴重不足"
               maxLength={80}
               className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-emerald-600 focus:outline-none"
             />
@@ -252,7 +251,7 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
               <p className="flex items-center gap-1.5 text-xs font-semibold text-emerald-900">
                 <Sparkles className="h-3.5 w-3.5" />
-                已有相似議題，集中「在乎」力量更大：
+                已有相近的聲音，集中「我也在乎」力量更大：
               </p>
               <div className="mt-2 space-y-2">
                 {similarIssues.map((sim) => {
@@ -301,72 +300,14 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
           </div>
 
           <div>
-            <div className="mb-1.5 flex items-center justify-between">
-              <label className="text-xs font-semibold text-stone-700">
-                選擇代表農產頭像（匿名發聲角色）
-              </label>
-              <span className="text-[11px] font-medium text-emerald-700">
-                目前選擇：{YUNLIN_CROPS.find((c) => c.id === cropAvatarId)?.name}
-              </span>
-            </div>
-
-            <div className="relative flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => scrollCrops("prev")}
-                aria-label="上一批農產頭像"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-600 shadow-2xs transition hover:bg-stone-50"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-
-              <div
-                ref={carouselRef}
-                className="flex flex-1 snap-x snap-mandatory gap-2 overflow-x-auto scroll-smooth py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-              >
-                {YUNLIN_CROPS.map((crop) => {
-                  const selected = cropAvatarId === crop.id;
-                  return (
-                    <button
-                      key={crop.id}
-                      type="button"
-                      onClick={() => setCropAvatarId(crop.id)}
-                      className={`flex w-[86px] shrink-0 snap-start flex-col items-center gap-1 rounded-xl border p-2 text-[11px] font-medium transition ${
-                        selected
-                          ? "border-emerald-600 bg-emerald-50 text-emerald-900 shadow-2xs"
-                          : "border-stone-200 bg-white text-stone-600 hover:bg-stone-50"
-                      }`}
-                    >
-                      <CropAvatar cropId={crop.id} size="md" />
-                      <span className="truncate">{crop.name}</span>
-                      <span className="text-[10px] text-stone-400">
-                        {crop.origin}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => scrollCrops("next")}
-                aria-label="下一批農產頭像"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-600 shadow-2xs transition hover:bg-stone-50"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-
-          <div>
             <label className="mb-1 block text-xs font-semibold text-stone-700">
-              問題說明與改善建議 *
+              現況說明與改善建議 *
             </label>
             <textarea
               rows={4}
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="請具體描述遭遇的問題、影響範圍，以及您期待的改善方式…"
+              placeholder="請描述實際遇到的困擾、影響範圍，以及您希望如何改善…"
               maxLength={1500}
               className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-emerald-600 focus:outline-none"
             />
@@ -375,7 +316,7 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
           <div>
             <div className="mb-1 flex items-center justify-between">
               <label className="text-xs font-semibold text-stone-700">
-                現場照片（最多 3 張，單張 ≤ 5MB）
+                現場照片（選填，最多 3 張、單張 ≤ 5MB）
               </label>
               <span className="text-[11px] text-stone-400">
                 {photos.length} / {MAX_PHOTOS_PER_ISSUE}
@@ -435,7 +376,7 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
               onClick={onClose}
               className="rounded-xl px-4 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100"
             >
-              取消
+              先等等
             </button>
             <button
               type="submit"

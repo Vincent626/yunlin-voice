@@ -53,10 +53,10 @@ export default function RankingPage() {
           <div>
             <h1 className="flex items-center gap-2 text-2xl font-bold text-stone-900">
               <Flame className="h-6 w-6 text-amber-500" />
-              熱門排行
+              雲林熱門排行
             </h1>
             <p className="mt-1 text-sm text-stone-600">
-              依「我也在乎」數量化呈現雲林縣民最關心的公共議題。
+              用「我也在乎」的累積數字，排雲林人此刻最想解決的公共待辦事項。
             </p>
           </div>
 

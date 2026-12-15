@@ -9,7 +9,7 @@ import {
   Heart,
   MapPin,
 } from "lucide-react";
-import { CropAvatar, getCropById } from "@/components/crop-avatar";
+import { CropAvatar, NUT_AVATAR } from "@/components/crop-avatar";
 import { formatShortDate } from "@/components/issue-card";
 import { useVoice } from "@/components/voice-provider";
 import { cn, formatSerial } from "@/lib/utils";
@@ -95,7 +95,7 @@ export function IssueCarousel({ title, subtitle, issues }: IssueCarouselProps) {
           </div>
           <p className="mt-0.5 text-xs text-stone-500">
             {remainingQueue > 0
-              ? `後方還有 ${remainingQueue} 則民意排隊等待被看見`
+              ? `後方還有 ${remainingQueue} 則鄉親心聲排隊等待被看見`
               : subtitle ?? "已瀏覽至最後一則排隊民意"}
           </p>
         </div>
@@ -184,22 +184,10 @@ export function IssueCarousel({ title, subtitle, issues }: IssueCarouselProps) {
 
                 <div className="relative z-10 mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-4">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <CropAvatar
-                      cropId={issue.cropAvatarId}
-                      township={issue.township}
-                      seed={issue.id}
-                      size="md"
-                    />
+                    <CropAvatar size="md" />
                     <div className="min-w-0">
                       <p className="truncate text-xs font-semibold text-white sm:text-sm">
-                        {formatSerial(issue.serialNumber)}・
-                        {
-                          getCropById(
-                            issue.cropAvatarId,
-                            issue.township,
-                            issue.id
-                          ).name
-                        }
+                        {formatSerial(issue.serialNumber)}・{NUT_AVATAR.name}
                       </p>
                       <Link
                         href={`/issues/${issue.id}`}

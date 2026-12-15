@@ -79,7 +79,7 @@ export default function HomePage() {
         <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
           <span>雲林民意溫度計</span>
           <span className="text-emerald-400">•</span>
-          <span>排隊發聲・把日常心聲變成待辦事項</span>
+          <span>排隊發聲・把生活心聲變成公共待辦</span>
         </div>
 
         <div className="mt-3 flex items-center gap-3.5">
@@ -89,7 +89,7 @@ export default function HomePage() {
               雲林人講乎你聽
             </h1>
             <p className="mt-1 text-sm text-stone-600 sm:text-base">
-              咱的雲林，咱的聲音。把零散的日常真心話，彙整成雲林不能忽視的公共待辦事項。
+              咱的雲林，咱的聲音。不吵架、不貼標籤，讓每一個在乎都能被看見、被統計。
             </p>
           </div>
         </div>
@@ -274,8 +274,8 @@ export default function HomePage() {
           </div>
         ) : (
           <IssueCarousel
-            title="雲林民意卡片"
-            subtitle={`共 ${filteredIssues.length} 筆聲音・左右滑動瀏覽，點擊 ❤️ 表達在乎`}
+            title="排隊發聲・民意卡片"
+            subtitle={`共 ${filteredIssues.length} 則鄉親心聲・切換下一位或點 ❤️ 表達在乎`}
             issues={filteredIssues}
           />
         )}
