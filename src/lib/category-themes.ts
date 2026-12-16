@@ -49,6 +49,20 @@ export const CATEGORY_THEMES: Record<string, CategoryTheme> = {
     activeBorder: "border-orange-600",
     activeBg: "bg-orange-50/70",
   },
+  文化: {
+    cardGradient: "linear-gradient(135deg, #86198f 0%, #701a75 58%, #4a044e 100%)",
+    iconColor: "text-fuchsia-700",
+    barColor: "bg-fuchsia-600",
+    activeBorder: "border-fuchsia-600",
+    activeBg: "bg-fuchsia-50/70",
+  },
+  建設: {
+    cardGradient: "linear-gradient(135deg, #334155 0%, #1e293b 58%, #0f172a 100%)",
+    iconColor: "text-slate-700",
+    barColor: "bg-slate-600",
+    activeBorder: "border-slate-600",
+    activeBg: "bg-slate-100/80",
+  },
   社福: {
     cardGradient: "linear-gradient(135deg, #581c87 0%, #6b21a8 55%, #3b0764 100%)",
     iconColor: "text-purple-700",

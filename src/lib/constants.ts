@@ -32,6 +32,8 @@ export const ISSUE_CATEGORIES = [
   "農業",
   "青年",
   "觀光",
+  "文化",
+  "建設",
   "治安",
   "社福",
   "其他",

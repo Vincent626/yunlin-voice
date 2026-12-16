@@ -82,6 +82,8 @@ const ALLOWED_CATEGORIES = new Set([
   "農業",
   "青年",
   "觀光",
+  "文化",
+  "建設",
   "治安",
   "社福",
   "其他",
