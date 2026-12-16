@@ -6,6 +6,7 @@ import {
   ExternalLink,
   FileText,
   HeartHandshake,
+  History,
   Info,
   Lightbulb,
   ShieldCheck,
@@ -13,7 +14,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type LegalTab = "about" | "disclaimer" | "privacy";
+export type LegalTab = "about" | "changelog" | "disclaimer" | "privacy";
 
 interface LegalModalProps {
   open: boolean;
@@ -24,6 +25,7 @@ interface LegalModalProps {
 
 const TAB_TITLES: Record<LegalTab, string> = {
   about: "關於與開發者資訊",
+  changelog: "版本更新歷程",
   disclaimer: "免責聲明",
   privacy: "隱私權宣告",
 };
@@ -66,6 +68,8 @@ export function LegalModal({
           <div className="flex items-center gap-2">
             {activeTab === "about" ? (
               <Info className="h-5 w-5 text-emerald-700" />
+            ) : activeTab === "changelog" ? (
+              <History className="h-5 w-5 text-emerald-700" />
             ) : activeTab === "disclaimer" ? (
               <FileText className="h-5 w-5 text-emerald-700" />
             ) : (
@@ -91,7 +95,7 @@ export function LegalModal({
         {/* 分頁切換 */}
         <div className="shrink-0 px-5 pt-4 sm:px-6">
           <div className="inline-flex flex-wrap gap-1 rounded-xl bg-stone-100 p-1">
-            {(["about", "disclaimer", "privacy"] as LegalTab[]).map((tab) => (
+            {(["about", "changelog", "disclaimer", "privacy"] as LegalTab[]).map((tab) => (
               <button
                 key={tab}
                 type="button"
@@ -105,6 +109,8 @@ export function LegalModal({
               >
                 {tab === "about"
                   ? "關於與開發者"
+                  : tab === "changelog"
+                  ? "更新歷程"
                   : tab === "disclaimer"
                   ? "免責聲明"
                   : "隱私權宣告"}
@@ -195,6 +201,73 @@ export function LegalModal({
                 </a>
               </div>
             </div>
+          </div>
+        ) : activeTab === "changelog" ? (
+          <div className="space-y-3 text-xs leading-relaxed text-stone-700">
+            {[
+              {
+                version: "v1.3",
+                date: "2026/12/16",
+                title: "分類擴充、字體升級與填寫指引",
+                items: [
+                  "新增「文化」與「建設」分類，共 12 大議題類別",
+                  "全站標題導入思源宋體，提升閱讀溫度與清晰度",
+                  "「我要發聲」加入三步驟填寫指引與生活發聲靈感",
+                  "新增公開版本更新歷程，方便鄉親了解平台演進",
+                ],
+              },
+              {
+                version: "v1.2",
+                date: "2026/12/15",
+                title: "LINE 匿名無痕登入與分享體驗強化",
+                items: [
+                  "「我要發聲」採 LINE 匿名驗證，全程無痕不留存個資與登入紀錄",
+                  "修復社群分享縮圖字型，並讓新發聲的議題分享時能顯示專屬標題與摘要",
+                  "強化整體連線安全標頭與異常頻率防護機制",
+                ],
+              },
+              {
+                version: "v1.1",
+                date: "2026/12/15",
+                title: "雲林 20 鄉鎮熱度地圖與舒適閱讀",
+                items: [
+                  "熱門排行加入雲林 20 鄉鎮市互動熱度地圖與排序切換",
+                  "新增全站字體大小切換（標準／大字／特大）",
+                  "優化排隊發聲卡片固定高度、主題配色與載入緩衝畫面",
+                ],
+              },
+              {
+                version: "v1.0",
+                date: "2026/12/14",
+                title: "雲林人講乎你聽・公開封測上線",
+                items: [
+                  "推出排隊發聲單卡舞台、焦點議題分類與「我也在乎」統計",
+                  "採用六位數流水號與小堅果形象，落實完全匿名參與",
+                ],
+              },
+            ].map((entry) => (
+              <div
+                key={entry.version}
+                className="rounded-xl border border-stone-200 bg-stone-50/70 p-3.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-bold text-stone-900">
+                    <span className="rounded-md bg-emerald-700 px-1.5 py-0.5 text-[0.6875rem] text-white">
+                      {entry.version}
+                    </span>
+                    {entry.title}
+                  </span>
+                  <span className="shrink-0 tabular-nums text-[0.6875rem] text-stone-500">
+                    {entry.date}
+                  </span>
+                </div>
+                <ul className="mt-2 list-disc space-y-1 pl-4 text-stone-600">
+                  {entry.items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
         ) : activeTab === "disclaimer" ? (
           <div className="space-y-2.5 text-sm leading-relaxed text-stone-700">

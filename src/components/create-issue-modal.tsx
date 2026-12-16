@@ -347,6 +347,9 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
               maxLength={80}
               className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-emerald-600 focus:outline-none"
             />
+            <p className="mt-1 text-[0.6875rem] leading-relaxed text-stone-500">
+              生活小事也能發聲：路燈不亮、公車班距、溝渠淤塞、農路破損、長照接駁、老街保存…
+            </p>
           </div>
 
           {similarIssues.length > 0 && (
@@ -407,6 +410,22 @@ export function CreateIssueModal({ open, onClose }: CreateIssueModalProps) {
               <FileText className="h-3.5 w-3.5 text-emerald-700" />
               現況說明與改善建議 *
             </label>
+            <div className="mb-2 rounded-xl border border-stone-200 bg-stone-50/80 px-3 py-2 text-[0.6875rem] text-stone-600">
+              <p className="font-semibold text-stone-700">
+                不知道怎麼開頭？照著這 3 步寫就很清楚：
+              </p>
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                <span className="rounded-md bg-white px-2 py-0.5 text-stone-700 shadow-2xs">
+                  1. 在哪裡（鄉鎮／路口）
+                </span>
+                <span className="rounded-md bg-white px-2 py-0.5 text-stone-700 shadow-2xs">
+                  2. 怎麼了（遇到什麼困擾）
+                </span>
+                <span className="rounded-md bg-white px-2 py-0.5 text-stone-700 shadow-2xs">
+                  3. 期待怎麼改善
+                </span>
+              </div>
+            </div>
             <textarea
               rows={4}
               value={content}
