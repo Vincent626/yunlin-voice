@@ -1,3 +1,5 @@
+import { runCurationFetch } from "../../src/lib/curation-rss";
+
 interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
   first<T = Record<string, unknown>>(colName?: string): Promise<T | null>;
@@ -47,6 +49,19 @@ interface ReportRow {
   issue_title: string | null;
   reason: string;
   status: "pending" | "resolved" | "dismissed";
+  created_at: string;
+}
+
+interface CuratedDraftRow {
+  id: string;
+  title: string;
+  content: string;
+  township: string;
+  category: string;
+  source_name: string;
+  source_url: string;
+  published_at: string | null;
+  status: "pending" | "approved" | "rejected";
   created_at: string;
 }
 
@@ -567,7 +582,7 @@ export const onRequest = async (context: {
       );
       if (authError) return authError;
 
-      const [issuesRes, photosRes, reportsRes] = await Promise.all([
+      const [issuesRes, photosRes, reportsRes, draftsRes] = await Promise.all([
         db
           .prepare(
             "SELECT id, serial_number, title, content, township, location_detail, category, status, concerns_count, created_by, created_at, updated_at FROM issues ORDER BY created_at DESC"
@@ -583,6 +598,11 @@ export const onRequest = async (context: {
             "SELECT r.id, r.issue_id, i.title AS issue_title, r.reason, r.status, r.created_at FROM reports r LEFT JOIN issues i ON r.issue_id = i.id ORDER BY r.created_at DESC"
           )
           .all<ReportRow>(),
+        db
+          .prepare(
+            "SELECT id, title, content, township, category, source_name, source_url, published_at, status, created_at FROM curated_drafts WHERE status = 'pending' ORDER BY created_at DESC LIMIT 50"
+          )
+          .all<CuratedDraftRow>(),
       ]);
 
       const photosByIssue = new Map<
@@ -612,7 +632,156 @@ export const onRequest = async (context: {
         createdAt: r.created_at,
       }));
 
-      return json({ issues, reports });
+      const drafts = draftsRes.results.map((d) => ({
+        id: d.id,
+        title: d.title,
+        content: d.content,
+        township: d.township,
+        category: d.category,
+        sourceName: d.source_name,
+        sourceUrl: d.source_url,
+        publishedAt: d.published_at ?? d.created_at,
+        status: d.status,
+        createdAt: d.created_at,
+      }));
+
+      return json({ issues, reports, drafts });
+    }
+
+    // POST /api/admin/curation/fetch（管理員手動觸發撈取公開新聞 RSS）
+    if (method === "POST" && path === "/admin/curation/fetch") {
+      const authError = await authorizeAdminWithRateLimit(
+        request,
+        env,
+        db,
+        "未授權的管理操作"
+      );
+      if (authError) return authError;
+
+      const summary = await runCurationFetch(db, 10);
+      const draftsRes = await db
+        .prepare(
+          "SELECT id, title, content, township, category, source_name, source_url, published_at, status, created_at FROM curated_drafts WHERE status = 'pending' ORDER BY created_at DESC LIMIT 50"
+        )
+        .all<CuratedDraftRow>();
+
+      return json({
+        ...summary,
+        drafts: draftsRes.results.map((d) => ({
+          id: d.id,
+          title: d.title,
+          content: d.content,
+          township: d.township,
+          category: d.category,
+          sourceName: d.source_name,
+          sourceUrl: d.source_url,
+          publishedAt: d.published_at ?? d.created_at,
+          status: d.status,
+          createdAt: d.created_at,
+        })),
+      });
+    }
+
+    // POST /api/admin/curation/:id/approve（核准待審策展並公開為正式議題）
+    const approveMatch = path.match(/^\/admin\/curation\/([^/]+)\/approve$/);
+    if (method === "POST" && approveMatch) {
+      const authError = await authorizeAdminWithRateLimit(
+        request,
+        env,
+        db,
+        "未授權的管理操作"
+      );
+      if (authError) return authError;
+
+      const draftId = decodeURIComponent(approveMatch[1]);
+      const draft = await db
+        .prepare(
+          "SELECT id, title, content, township, category, status FROM curated_drafts WHERE id = ?"
+        )
+        .bind(draftId)
+        .first<CuratedDraftRow>();
+
+      if (!draft || draft.status !== "pending") {
+        return json({ error: "找不到該待審項目或已處理" }, 404);
+      }
+
+      const body = (await request.json().catch(() => ({}))) as {
+        title?: string;
+        content?: string;
+        township?: string;
+        category?: string;
+      };
+
+      const title = (body.title ?? draft.title).trim().slice(0, 80);
+      const content = (body.content ?? draft.content).trim().slice(0, 1500);
+      const township = ALLOWED_TOWNSHIPS.has((body.township ?? draft.township).trim())
+        ? (body.township ?? draft.township).trim()
+        : draft.township;
+      const category = ALLOWED_CATEGORIES.has((body.category ?? draft.category).trim())
+        ? (body.category ?? draft.category).trim()
+        : draft.category;
+
+      await ensureBetaUser(db, "beta-curator");
+
+      const maxRow = await db
+        .prepare("SELECT COALESCE(MAX(serial_number), 0) AS max_serial FROM issues")
+        .first<{ max_serial: number }>();
+      const nextSerial = Number(maxRow?.max_serial ?? 0) + 1;
+      const issueId = `issue-${crypto.randomUUID().slice(0, 8)}`;
+      const nowIso = new Date().toISOString();
+
+      await db.batch([
+        db
+          .prepare(
+            "INSERT INTO issues (id, serial_number, title, content, township, location_detail, category, status, concerns_count, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, NULL, ?, 'active', 1, 'beta-curator', ?, ?)"
+          )
+          .bind(issueId, nextSerial, title, content, township, category, nowIso, nowIso),
+        db
+          .prepare("UPDATE curated_drafts SET status = 'approved' WHERE id = ?")
+          .bind(draftId),
+      ]);
+
+      return json({
+        ok: true,
+        issue: {
+          id: issueId,
+          serialNumber: nextSerial,
+          title,
+          content,
+          township,
+          category,
+          status: "active",
+          concernsCount: 1,
+          weeklyConcernsCount: 1,
+          monthlyConcernsCount: 1,
+          createdBy: "anonymous",
+          createdByName: `#${String(nextSerial).padStart(6, "0")}`,
+          cropAvatarId: "nut",
+          createdAt: nowIso,
+          updatedAt: nowIso,
+          photos: [],
+        },
+      });
+    }
+
+    // POST /api/admin/curation/:id/reject（略過不收錄）
+    const rejectMatch = path.match(/^\/admin\/curation\/([^/]+)\/reject$/);
+    if (method === "POST" && rejectMatch) {
+      const authError = await authorizeAdminWithRateLimit(
+        request,
+        env,
+        db,
+        "未授權的管理操作"
+      );
+      if (authError) return authError;
+
+      const draftId = decodeURIComponent(rejectMatch[1]);
+      await db
+        .prepare("UPDATE curated_drafts SET status = 'rejected' WHERE id = ?")
+        .bind(draftId)
+        .run();
+
+      return json({ ok: true });
     }
 
     // POST /api/issues

@@ -5,7 +5,9 @@ import Link from "next/link";
 import {
   Archive,
   CheckCircle2,
+  Download,
   Edit3,
+  ExternalLink,
   Flag,
   Heart,
   KeyRound,
@@ -26,6 +28,7 @@ export default function AdminPage() {
   const {
     issues,
     reports,
+    drafts,
     role,
     isD1Connected,
     isAdminVerified,
@@ -35,6 +38,9 @@ export default function AdminPage() {
     updateIssue,
     updateIssueStatus,
     updateReportStatus,
+    fetchCurationDrafts,
+    approveCurationDraft,
+    rejectCurationDraft,
     resetDemoData,
   } = useVoice();
 
@@ -46,6 +52,23 @@ export default function AdminPage() {
   const [editTitle, setEditTitle] = useState("");
   const [editContent, setEditContent] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
+  const [curationBusy, setCurationBusy] = useState(false);
+  const [curationNotice, setCurationNotice] = useState<string | null>(null);
+
+  const handleFetchCuration = async () => {
+    setActionError(null);
+    setCurationNotice(null);
+    setCurationBusy(true);
+    const res = await fetchCurationDrafts();
+    setCurationBusy(false);
+    if (!res.ok) {
+      setActionError(res.message ?? "撈取失敗");
+      return;
+    }
+    setCurationNotice(
+      `已掃描 ${res.fetched ?? 0} 則公開報導，新增 ${res.inserted ?? 0} 則待審議題。`
+    );
+  };
 
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -205,6 +228,104 @@ export default function AdminPage() {
             {pendingReports.length}
           </p>
         </div>
+      </section>
+
+      {/* 待審策展（被動定時 / 手動撈取） */}
+      <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="flex items-center gap-1.5 text-base font-bold text-stone-900">
+              <Download className="h-4 w-4 text-emerald-700" />
+              待審策展議題（{drafts.length} 則待審）
+            </h2>
+            <p className="mt-0.5 text-xs text-stone-500">
+              每日早上 08:00 自動從公開新聞整理並去重，經您核准後才會公開至首頁。
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={curationBusy}
+            onClick={() => void handleFetchCuration()}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-60"
+          >
+            <Download className="h-3.5 w-3.5" />
+            {curationBusy ? "撈取整理中…" : "立即撈取最新議題"}
+          </button>
+        </div>
+
+        {curationNotice && (
+          <p className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-800">
+            {curationNotice}
+          </p>
+        )}
+
+        {drafts.length === 0 ? (
+          <p className="mt-3 text-sm text-stone-500">
+            目前沒有待審策展項目，可點擊右上角「立即撈取最新議題」測試。
+          </p>
+        ) : (
+          <div className="mt-3 space-y-2.5">
+            {drafts.map((draft) => (
+              <div
+                key={draft.id}
+                className="flex flex-col justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50 p-3.5 sm:flex-row sm:items-start"
+              >
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-1.5 text-[0.6875rem]">
+                    <span className="rounded-md bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800">
+                      {draft.township}
+                    </span>
+                    <span className="rounded-md bg-stone-200 px-2 py-0.5 font-medium text-stone-700">
+                      {draft.category}
+                    </span>
+                    <span className="text-stone-400">
+                      來源：{draft.sourceName}
+                    </span>
+                    <a
+                      href={draft.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-0.5 text-emerald-700 hover:underline"
+                    >
+                      原文
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
+                  <p className="text-sm font-bold text-stone-900">
+                    {draft.title}
+                  </p>
+                  <p className="text-xs leading-relaxed text-stone-600">
+                    {draft.content}
+                  </p>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await approveCurationDraft(draft.id);
+                      if (!res.ok && res.message) setActionError(res.message);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    核准公開
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await rejectCurationDraft(draft.id);
+                      if (!res.ok && res.message) setActionError(res.message);
+                    }}
+                    className="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-600 hover:bg-stone-100"
+                  >
+                    略過
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* 待處理檢舉 */}

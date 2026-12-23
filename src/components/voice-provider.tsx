@@ -9,6 +9,7 @@ import {
 import { formatSerial } from "@/lib/utils";
 import type {
   CreateIssueInput,
+  CuratedDraft,
   Issue,
   IssueReport,
   IssueStatus,
@@ -24,6 +25,7 @@ interface VoiceContextValue {
   issues: Issue[];
   concernedIds: string[];
   reports: IssueReport[];
+  drafts: CuratedDraft[];
   role: UserRole;
   isHydrated: boolean;
   isD1Connected: boolean;
@@ -59,6 +61,14 @@ interface VoiceContextValue {
     reportId: string,
     status: ReportStatus
   ) => Promise<{ ok: boolean; message?: string }>;
+  fetchCurationDrafts: () => Promise<{
+    ok: boolean;
+    fetched?: number;
+    inserted?: number;
+    message?: string;
+  }>;
+  approveCurationDraft: (draftId: string) => Promise<{ ok: boolean; message?: string }>;
+  rejectCurationDraft: (draftId: string) => Promise<{ ok: boolean; message?: string }>;
   resetDemoData: () => void;
   stats: {
     totalIssues: number;
@@ -86,6 +96,7 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
   const [issues, setIssues] = useState<Issue[]>(INITIAL_ISSUES);
   const [concernedIds, setConcernedIds] = useState<string[]>([]);
   const [reports, setReports] = useState<IssueReport[]>(INITIAL_REPORTS);
+  const [drafts, setDrafts] = useState<CuratedDraft[]>([]);
   const [role, setRoleState] = useState<UserRole>("user");
   const [clientId, setClientId] = useState<string>("beta-anon");
   const [adminToken, setAdminToken] = useState<string>("");
@@ -136,9 +147,11 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
       const data = (await res.json()) as {
         issues?: Issue[];
         reports?: IssueReport[];
+        drafts?: CuratedDraft[];
       };
       if (Array.isArray(data.issues)) setIssues(data.issues);
       if (Array.isArray(data.reports)) setReports(data.reports);
+      if (Array.isArray(data.drafts)) setDrafts(data.drafts);
       setAdminToken(trimmed);
       setIsAdminVerified(true);
       setRoleState("admin");
@@ -156,11 +169,89 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
   const logoutAdmin = () => {
     setAdminToken("");
     setIsAdminVerified(false);
+    setDrafts([]);
     setRoleState("user");
     try {
       window.sessionStorage.removeItem(ADMIN_TOKEN_KEY);
     } catch {
       // ignore
+    }
+  };
+
+  const fetchCurationDrafts = async () => {
+    if (!adminToken) {
+      return { ok: false, message: "請先完成管理員驗證" };
+    }
+    try {
+      const res = await fetch("/api/admin/curation/fetch", {
+        method: "POST",
+        headers: { "X-Admin-Token": adminToken },
+      });
+      const data = (await res.json()) as {
+        fetched?: number;
+        inserted?: number;
+        drafts?: CuratedDraft[];
+        error?: string;
+      };
+      if (!res.ok) {
+        return { ok: false, message: data.error ?? "撈取失敗" };
+      }
+      if (Array.isArray(data.drafts)) setDrafts(data.drafts);
+      return { ok: true, fetched: data.fetched ?? 0, inserted: data.inserted ?? 0 };
+    } catch {
+      return { ok: false, message: "無法連線至撈取服務" };
+    }
+  };
+
+  const approveCurationDraft = async (draftId: string) => {
+    if (!adminToken) {
+      return { ok: false, message: "請先完成管理員驗證" };
+    }
+    try {
+      const res = await fetch(
+        `/api/admin/curation/${encodeURIComponent(draftId)}/approve`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Admin-Token": adminToken,
+          },
+          body: JSON.stringify({}),
+        }
+      );
+      const data = (await res.json()) as { issue?: Issue; error?: string };
+      if (!res.ok) {
+        return { ok: false, message: data.error ?? "核准失敗" };
+      }
+      setDrafts((prev) => prev.filter((d) => d.id !== draftId));
+      if (data.issue) {
+        setIssues((prev) => [data.issue!, ...prev]);
+      }
+      return { ok: true };
+    } catch {
+      return { ok: false, message: "核准操作失敗" };
+    }
+  };
+
+  const rejectCurationDraft = async (draftId: string) => {
+    if (!adminToken) {
+      return { ok: false, message: "請先完成管理員驗證" };
+    }
+    try {
+      const res = await fetch(
+        `/api/admin/curation/${encodeURIComponent(draftId)}/reject`,
+        {
+          method: "POST",
+          headers: { "X-Admin-Token": adminToken },
+        }
+      );
+      if (!res.ok) {
+        return { ok: false, message: "略過失敗" };
+      }
+      setDrafts((prev) => prev.filter((d) => d.id !== draftId));
+      return { ok: true };
+    } catch {
+      return { ok: false, message: "略過操作失敗" };
     }
   };
 
@@ -490,6 +581,7 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
         issues,
         concernedIds,
         reports,
+        drafts,
         role,
         isHydrated,
         isD1Connected,
@@ -506,6 +598,9 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
         updateIssueStatus,
         reportIssue,
         updateReportStatus,
+        fetchCurationDrafts,
+        approveCurationDraft,
+        rejectCurationDraft,
         resetDemoData,
         stats: {
           totalIssues: activeIssues.length,
