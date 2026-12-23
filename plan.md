@@ -17,15 +17,18 @@
 ### Phase 1：UI / UX / DX 體驗版（✅ 已完成）
 - **線上網址**：https://yunlin-voice.pages.dev
 - **已完成功能**：
-  1. **排隊發聲・民意卡片舞台（首頁頂部）**：每次聚焦 1 張固定高度主卡片，載入時顯示平滑骨架緩衝；支援自動輪播、進度條、鍵盤 `←` `→` 切換、依 12 大議題類別配色與 DESC 排序。
-  2. **焦點議題分類（點擊快速篩選）**：列出全部 12 大類別（含「文化」與「建設」，桌面 6×2／平板 4×3／手機 2×6 對稱排版）熱度佔比與專屬圖示，選中時採反轉高對比醒目樣式；搜尋列置於分類卡片下方。
+  1. **排隊發聲・民意卡片舞台（首頁頂部）**：每次聚焦 1 張固定高度主卡片，載入時顯示平滑骨架緩衝；支援自動輪播、進度條、7 條有機語音聲波、「接下來排隊中的鄉親」循環連動、鍵盤 `←` `→` 切換、依 12 大議題類別配色與 DESC 排序。
+  2. **焦點議題分類（桌面展開／手機 FAB 抽屜）**：列出全部 12 大類別（含「文化」與「建設」與標準臺羅拼音），以實際議題筆數排序顯示；輪播卡片切換時上方對應分類同步閃爍亮起主題底色；手機版改為左下角懸浮 FAB＋底部抽屜。
   3. **我要發聲填寫指引**：標題下方提供生活發聲靈感提示，內文上方提供「在哪裡／怎麼了／期待怎麼改善」三步驟指引。
   4. **統一匿名識別與字體**：所有發言統一使用 `#000001`（6 位數流水號）搭配「小堅果」人物圖像（`public/nut-avatar.png`）；全站標題（`h1`～`h3`）導入思源宋體（`Noto Serif TC`）搭配介面黑體與全局字級切換（標準／大字／特大）。
-  5. **熱門排行（`/ranking`）與雲林縣 20 鄉鎮市民意熱度地圖**：互動式 SVG 鄉鎮熱度地圖＋排序切換（最新／最熱／在乎數）。
-  6. **議題詳情、分享與公開資訊**：OG 縮圖、iOS `apple-icon`、PWA `manifest.webmanifest`、社群分享、`ScrollToTop`、關於與開發者／**版本更新歷程**／免責聲明／隱私權宣告 Modal。
+  5. **熱門排行（`/ranking`）與雲林 20 鄉鎮簡介（`/townships`）**：互動式 SVG 鄉鎮熱度地圖（含各鄉鎮標準臺羅拼音與排序切換）以及收錄 1 市 5 鎮 14 鄉舊地名與命名由來的鄉鎮簡介專頁。
+  6. **議題詳情、分享與公開資訊**：OG 縮圖、iOS `apple-icon`、PWA `manifest.webmanifest`、Wikimedia 官方社群分享 SVG（LINE / Threads / FB）、`ScrollToTop`、頁尾管理後台與 Threads 審查留言入口、關於與開發者／**版本更新歷程**／免責聲明／隱私權宣告 Modal。
 
-### Phase 2：真實資料、匿名登入與資安防護（✅ 封測版已上線，2026-12-16 更新）
-- **Database（Cloudflare D1）**：已建立 `yunlin-voice-db`（APAC）並套用 `0001`～`0005` 遷移（`users`、`issues`、`concerns`、`photos`、`reports`、`security_events`）。
+### Phase 2：真實資料、雙管道策展與資安防護（✅ 封測版已上線，2026-12-24 更新）
+- **Database（Cloudflare D1）**：已建立 `yunlin-voice-db`（APAC）並套用 `0001`～`0007` 遷移（`users`、`issues`、`concerns`、`photos`、`reports`、`security_events`、`curated_drafts`），且已完成雲林全縣 20 鄉鎮市去識別化公共議題點亮（共 24 則）。
+- **雙管道民意蒐集（主動發聲 ＋ 被動定時撈取）**：
+  - 主動發聲：鄉親透過 LINE 匿名登入發表心聲。
+  - 被動撈取：[workers/curation-cron](file:///D:/AI/yunlin-voice/workers/curation-cron/wrangler.toml)（`yunlin-voice-curation-cron`）每日 08:00 自動掃描公開新聞 RSS 並去重寫入 `curated_drafts` 待審區；`/admin` 後台支援一鍵「立即撈取最新議題」及「核准公開／略過」審核流程。
 - **Backend API（Cloudflare Pages Functions）**：
   - [functions/api/[[route]].ts](file:///D:/AI/yunlin-voice/functions/api/[[route]].ts)：完整實作 `/api/bootstrap`、`/api/admin/bootstrap`、`/api/issues`、`/api/issues/:id/concern`、`/api/issues/:id/report`、`/api/issues/:id`、`/api/reports/:id`。
   - [functions/issue.ts](file:///D:/AI/yunlin-voice/functions/issue.ts)：透過 `HTMLRewriter` 為 `/issue?id=...` 新議題動態注入專屬 `og:title`、`og:description`（含內文摘要與在乎人數）。

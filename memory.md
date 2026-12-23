@@ -4,22 +4,25 @@
 - **專案名稱**：雲林人講予你聽（`yunlin-voice`）
 - **GitHub Repo**：https://github.com/Vincent626/yunlin-voice （主分支：`main`）
 - **線上正式網址**：https://yunlin-voice.pages.dev
+- **排程 Worker**：`yunlin-voice-curation-cron`（`https://yunlin-voice-curation-cron.eddytsai0626.workers.dev`，每日 `0 0 * * *` UTC / 台灣時間 08:00 執行）
 - **Cloudflare D1**：`yunlin-voice-db`（ID: `b1b766e5-ef60-40af-ae14-8acd0c7fe259`，區域：APAC）
-- **作者署名**：MomoCai（Threads: `@momocai0626` → `https://www.threads.com/@momocai0626`），不放開源連結於前台 Modal。
+- **作者署名**：MomoCai（Threads: `@momocai0626` → `https://www.threads.com/@momocai0626`；審查留言建議貼文 → `https://www.threads.com/@momocai0626/post/Dg9cpMykuMO`），不放開源連結於前台 Modal。
 - **致敬對象**：《市長，你給我聽好了》（`https://taipeispeaksup.org/`）
 
 ---
 
 ## 核心 UI / UX / DX 設計決策
-1. **首頁版面順序**：頂部「排隊發聲・民意卡片」單卡固定高度舞台（含載入骨架與 12 類別主題配色）→ 焦點議題分類（全部 12 類別，含「文化」與「建設」，桌面 6×2 對稱排版，選中反轉高對比）→ 搜尋列 → 下方接「雲林民意溫度計」Hero。**不顯示垂直長清單列表**。
+1. **首頁與導覽版面**：
+   - 導覽列維持「民意首頁｜熱門排行｜鄉鎮簡介（`/townships`）」，「管理後台（`/admin`）」置於頁尾（Footer）。
+   - 首頁頂部：桌面版呈現 12 大焦點議題分類（顯示實際筆數與臺羅拼音，隨輪播中卡片閃爍亮起對應主題底色），手機版收合為左下角懸浮 FAB＋底部抽屜 → 排隊發聲單卡舞台（7 條有機語音聲波＋循環連動排隊預覽）→ 搜尋列 → 「雲林民意溫度計」Hero。**不顯示垂直長清單列表**。
 2. **匿名與頭像規範**：
    - 所有發言與議題**固定使用小堅果人物圖**（[public/nut-avatar.png](file:///D:/AI/yunlin-voice/public/nut-avatar.png)）。
    - 發言者名稱統一使用 **6 位數流水號**（`#000001`、`#000002`…，由 [utils.ts](file:///D:/AI/yunlin-voice/src/lib/utils.ts) `formatSerial` 格式化）。
    - 前台文案**嚴禁出現工程技術術語**（不提 Cloudflare D1、R2、API、OAuth、localStorage 等）。
-   - 台語文規範：依教育部《臺灣台語常用詞辭典》統一使用標準漢字「**雲林人講予你聽**」（`Hûn-lîm-lâng kóng hōo lí thiann`）與「咱的」，避免借音錯別字「乎」。
-3. **字型、全局字級與圖示**：
+   - 台語文規範：依教育部《臺灣台語常用詞辭典》統一使用標準漢字「**雲林人講予你聽**」（`Hûn-lîm-lâng kóng hōo lí thiann`）與「咱的」，避免借音錯別字「乎」；20 鄉鎮市與 12 大分類臺羅拼音集中於 [constants.ts](file:///D:/AI/yunlin-voice/src/lib/constants.ts)。
+3. **字型、圖示與社群品牌**：
    - 全站標題（`h1`～`h3`）透過 `next/font/google` 打包同源 `Noto Serif TC`（思源宋體）靜態切片，按鈕、標籤與數據維持俐落黑體，兼具人文溫度與可讀性。
-   - 採 `rem` 基準實作全站同步字級縮放；全站 UI 使用 `lucide-react`。
+   - 採 `rem` 基準實作全站同步字級縮放；介面使用 `lucide-react`；[social-share.tsx](file:///D:/AI/yunlin-voice/src/components/social-share.tsx) 內的 LINE、Threads、FB 均採用 Wikimedia Commons 官方標準幾何 SVG。
 4. **無痕匿名登入、填寫指引與更新歷程**：
    - 「我要發聲」強制先透過 LINE 匿名登入，並明確告知「無痕紀錄」承諾（零個資留存、無登入歷程表），同時提供生活靈感提示與三步驟填寫指引；「我也在乎」開放免登入點擊並具備防洗票限制。
    - [legal-modal.tsx](file:///D:/AI/yunlin-voice/src/components/legal-modal.tsx) 提供純白話「更新歷程」分頁供民眾瀏覽平台演進。
@@ -37,7 +40,7 @@
 3. **OG 縮圖與字型避坑**：
    - `next/og`（Satori）內**不可使用全形特殊符號**（如 `｜`、`・` 會渲染成缺字豆腐塊 `▯`）或 Unicode 愛心 `♥`，一律改用 CSS 分隔線／圓點與 inline `<svg>`。
    - [public/_headers](file:///D:/AI/yunlin-voice/public/_headers) 必須指定 `/opengraph-image`、`/apple-icon`、`/issues/*/opengraph-image` 的 `Content-Type: image/png`，並同時維護 `HSTS` 與 `CSP`（`script-src` / `style-src` 需保留 `'unsafe-inline'` 以相容 Next.js 靜態匯出）。
-   - LINE 連結預覽快取可用 `?v=2` 測試或至 `https://poker.line.naver.jp/` 清除。
+   - LINE 預覽快取提醒：官方 `poker.line.naver.jp` 已停用關閉，測試新版預覽可直接於網址加上 `?v=4` 或至 Meta Sharing Debugger 重新抓取。
 
 ---
 
