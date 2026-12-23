@@ -34,27 +34,35 @@ export default function HomePage() {
     [issues]
   );
 
-  // 本週雲林熱議焦點（列出全部 10 大類別，依累積在乎數由高到低排序）
+  // 焦點議題分類（列出全部 12 大類別，依議題筆數由高到低排序，同筆數再依在乎數）
   const hotCategories = useMemo(() => {
-    const map = new Map<string, number>();
+    const map = new Map<string, { issueCount: number; concernsCount: number }>();
     for (const c of ISSUE_CATEGORIES) {
-      map.set(c, 0);
+      map.set(c, { issueCount: 0, concernsCount: 0 });
     }
-    let total = 0;
     for (const issue of activeIssues) {
-      map.set(
-        issue.category,
-        (map.get(issue.category) ?? 0) + issue.concernsCount
-      );
-      total += issue.concernsCount;
+      const prev = map.get(issue.category) ?? { issueCount: 0, concernsCount: 0 };
+      map.set(issue.category, {
+        issueCount: prev.issueCount + 1,
+        concernsCount: prev.concernsCount + issue.concernsCount,
+      });
     }
-    return Array.from(map.entries())
-      .sort((a, b) => b[1] - a[1])
-      .map(([name, count]) => ({
-        name,
-        count,
-        pct: total > 0 ? Math.round((count / total) * 100) : 0,
-      }));
+    const sorted = Array.from(map.entries()).sort((a, b) => {
+      if (b[1].issueCount !== a[1].issueCount) {
+        return b[1].issueCount - a[1].issueCount;
+      }
+      return b[1].concernsCount - a[1].concernsCount;
+    });
+    const maxIssueCount = sorted[0]?.[1].issueCount ?? 0;
+    return sorted.map(([name, counts]) => ({
+      name,
+      issueCount: counts.issueCount,
+      concernsCount: counts.concernsCount,
+      pct:
+        maxIssueCount > 0
+          ? Math.round((counts.issueCount / maxIssueCount) * 100)
+          : 0,
+    }));
   }, [activeIssues]);
 
   const filteredIssues = useMemo(() => {
@@ -140,7 +148,7 @@ export default function HomePage() {
                         active ? "text-white/95" : "text-stone-700"
                       )}
                     >
-                      {cat.pct}%
+                      {cat.issueCount} 則
                     </span>
                   </div>
                   {CATEGORY_TAILO[cat.name] && (
