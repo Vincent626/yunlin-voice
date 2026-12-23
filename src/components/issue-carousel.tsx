@@ -26,6 +26,7 @@ interface IssueCarouselProps {
   subtitle?: string;
   issues: Issue[];
   isLoading?: boolean;
+  onActiveCategoryChange?: (category: string | null) => void;
 }
 
 const AUTO_ADVANCE_MS = 6000;
@@ -45,6 +46,7 @@ export function IssueCarousel({
   subtitle,
   issues,
   isLoading = false,
+  onActiveCategoryChange,
 }: IssueCarouselProps) {
   const { concernedIds, toggleConcern } = useVoice();
   const [activeIndex, setActiveIndex] = useState(0);
@@ -56,6 +58,15 @@ export function IssueCarousel({
       setActiveIndex(0);
     }
   }, [issues.length, activeIndex]);
+
+  useEffect(() => {
+    if (isLoading || issues.length === 0) {
+      onActiveCategoryChange?.(null);
+      return;
+    }
+    const idx = Math.min(activeIndex, issues.length - 1);
+    onActiveCategoryChange?.(issues[idx]?.category ?? null);
+  }, [isLoading, issues, activeIndex, onActiveCategoryChange]);
 
   const goPrev = useCallback(() => {
     if (issues.length <= 1) return;

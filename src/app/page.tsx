@@ -27,6 +27,7 @@ export default function HomePage() {
   const [keyword, setKeyword] = useState("");
   const [township, setTownship] = useState<string>("全部鄉鎮");
   const [category, setCategory] = useState<string>("全部類別");
+  const [playingCategory, setPlayingCategory] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<"concerns" | "latest">("latest");
 
   const activeIssues = useMemo(
@@ -108,14 +109,17 @@ export default function HomePage() {
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-6">
             {hotCategories.map((cat) => {
-              const active = category === cat.name;
+              const isSelected = category === cat.name;
+              const isPlaying =
+                category === "全部類別" && playingCategory === cat.name;
+              const active = isSelected || isPlaying;
               const theme = getCategoryTheme(cat.name);
               return (
                 <button
                   key={cat.name}
                   type="button"
-                  onClick={() => setCategory(active ? "全部類別" : cat.name)}
-                  aria-pressed={active}
+                  onClick={() => setCategory(isSelected ? "全部類別" : cat.name)}
+                  aria-pressed={isSelected}
                   style={
                     active ? { background: theme.cardGradient } : undefined
                   }
@@ -265,6 +269,7 @@ export default function HomePage() {
             title="排隊發聲・民意卡片"
             subtitle={`共 ${filteredIssues.length} 則鄉親心聲・切換下一位或點 ❤️ 表達在乎`}
             issues={filteredIssues}
+            onActiveCategoryChange={setPlayingCategory}
           />
         )}
       </section>
