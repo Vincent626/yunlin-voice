@@ -24,6 +24,31 @@ export const YUNLIN_TOWNSHIPS = [
 
 export type YunlinTownship = (typeof YUNLIN_TOWNSHIPS)[number];
 
+/** 雲林縣 20 鄉鎮市教育部《臺灣台語常用詞辭典》標準臺羅拼音 */
+export const TOWNSHIP_TAILO: Record<string, string> = {
+  全縣性: "Hûn-lîm-kuān",
+  斗六市: "Táu-la̍k-tshī",
+  斗南鎮: "Táu-lâm-tìn",
+  虎尾鎮: "Hóo-bué-tìn",
+  西螺鎮: "Sai-lê-tìn",
+  土庫鎮: "Thôo-khòo-tìn",
+  北港鎮: "Pak-káng-tìn",
+  古坑鄉: "Kóo-khenn-hiong",
+  大埤鄉: "Tuā-pi-hiong",
+  莿桐鄉: "Tshì-tông-hiong",
+  林內鄉: "Nâ-lāi-hiong",
+  二崙鄉: "Jī-lūn-hiong",
+  崙背鄉: "Lūn-puè-hiong",
+  麥寮鄉: "Be̍h-liâu-hiong",
+  東勢鄉: "Tang-sì-hiong",
+  褒忠鄉: "Po-tiong-hiong",
+  臺西鄉: "Tâi-se-hiong",
+  元長鄉: "Guân-tsióng-hiong",
+  四湖鄉: "Sì-ôo-hiong",
+  口湖鄉: "Kháu-ôo-hiong",
+  水林鄉: "Tsuí-nâ-hiong",
+};
+
 export const ISSUE_CATEGORIES = [
   "交通",
   "環境",

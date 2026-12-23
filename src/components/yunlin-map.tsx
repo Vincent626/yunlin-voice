@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Heart, MapPin, MessageSquareText, RotateCcw } from "lucide-react";
 import { YUNLIN_MAP_PATHS, YUNLIN_MAP_VIEWBOX } from "@/lib/yunlin-map-paths";
 import { cn, getIssueHref } from "@/lib/utils";
+import { TOWNSHIP_TAILO } from "@/lib/constants";
 import type { Issue } from "@/lib/types";
 
 interface YunlinMapProps {
@@ -214,11 +215,18 @@ export function YunlinMap({
         <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-4 lg:col-span-4">
           {inspectedName && inspectedStats ? (
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-3 py-1 text-xs font-bold text-white">
-                  <MapPin className="h-3.5 w-3.5" />
-                  {inspectedName}
-                </span>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-3 py-1 text-xs font-bold text-white">
+                    <MapPin className="h-3.5 w-3.5" />
+                    {inspectedName}
+                  </span>
+                  {TOWNSHIP_TAILO[inspectedName] && (
+                    <span className="text-[0.6875rem] font-medium tracking-wide text-stone-500">
+                      {TOWNSHIP_TAILO[inspectedName]}
+                    </span>
+                  )}
+                </div>
                 {selectedTownship === inspectedName && (
                   <span className="text-[0.6875rem] font-semibold text-rose-600">
                     已鎖定篩選
