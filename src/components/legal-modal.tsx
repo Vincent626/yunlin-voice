@@ -9,6 +9,7 @@ import {
   History,
   Info,
   Lightbulb,
+  MessageCircle,
   ShieldCheck,
   X,
 } from "lucide-react";
@@ -187,8 +188,8 @@ export function LegalModal({
               </p>
             </div>
 
-            <div className="rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs">
-              <div className="flex items-center justify-between">
+            <div className="space-y-2 rounded-xl border border-stone-200 px-3.5 py-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
                 <span className="font-medium text-stone-600">作者 Threads（脆）</span>
                 <a
                   href="https://www.threads.com/@momocai0626"
@@ -200,7 +201,25 @@ export function LegalModal({
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-2">
+                <span className="font-medium text-stone-600">
+                  功能建議・聯絡我
+                  <span className="ml-1 text-[0.6875rem] font-normal text-stone-400">
+                    （留言經審查後公開）
+                  </span>
+                </span>
+                <a
+                  href="https://www.threads.com/@momocai0626/post/Dg9cpMykuMO"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-800 transition hover:bg-emerald-100"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  <span>前往指定貼文留言</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+              <div className="flex items-center justify-between border-t border-stone-100 pt-2">
                 <span className="font-medium text-stone-600">平台台語羅馬字</span>
                 <span className="text-[0.6875rem] font-medium tracking-wide text-stone-500">
                   Hûn-lîm-lâng kóng hōo lí thiann
@@ -218,6 +237,7 @@ export function LegalModal({
                 items: [
                   "依教育部《臺灣台語常用詞辭典》將站名正名為「雲林人講予你聽」",
                   "於首頁主標題與「關於與開發者」加入標準臺羅拼音（Hûn-lîm-lâng kóng hōo lí thiann）",
+                  "頁尾與關於視窗新增「留言建議・聯絡我」Threads 審查留言入口",
                 ],
               },
               {
