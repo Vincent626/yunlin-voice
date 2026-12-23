@@ -178,11 +178,12 @@ export function IssueCarousel({
       Boolean(item)
     );
 
-  // 接下來排隊中的 4 位鄉親預覽
-  const upcomingQueue = issues
-    .map((issue, idx) => ({ issue, idx }))
-    .filter(({ idx }) => idx !== safeIndex)
-    .slice(0, 4);
+  // 接下來排隊中的 4 位鄉親預覽（從目前位置往後循環連動更新）
+  const upcomingCount = Math.min(4, Math.max(0, issues.length - 1));
+  const upcomingQueue = Array.from({ length: upcomingCount }, (_, step) => {
+    const idx = (safeIndex + 1 + step) % issues.length;
+    return { issue: issues[idx], idx };
+  });
 
   return (
     <section
