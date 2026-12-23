@@ -2,8 +2,10 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Compass, Flame, History, MapPin, Search } from "lucide-react";
+import { BookOpen, Compass, Flame, History, MapPin, Search, Tag } from "lucide-react";
 import {
+  TOWNSHIP_ORIGIN_META,
+  TOWNSHIP_ORIGIN_THEMES,
   YUNLIN_TOWNSHIP_PROFILES,
   type YunlinRegion,
 } from "@/lib/township-profiles";
@@ -19,22 +21,31 @@ const REGION_BADGE: Record<YunlinRegion, string> = {
 
 export default function TownshipsPage() {
   const [region, setRegion] = useState<"全部" | YunlinRegion>("全部");
+  const [selectedTheme, setSelectedTheme] = useState<string | null>(null);
   const [keyword, setKeyword] = useState("");
+
+  const activeThemeTowns = useMemo(() => {
+    if (!selectedTheme) return null;
+    const found = TOWNSHIP_ORIGIN_THEMES.find((t) => t.label === selectedTheme);
+    return found ? new Set<string>(found.towns) : null;
+  }, [selectedTheme]);
 
   const filtered = useMemo(() => {
     const q = keyword.trim().toLowerCase();
     return YUNLIN_TOWNSHIP_PROFILES.filter((item) => {
       if (region !== "全部" && item.region !== region) return false;
+      if (activeThemeTowns && !activeThemeTowns.has(item.name)) return false;
       if (!q) return true;
       return (
         item.name.toLowerCase().includes(q) ||
         item.oldName.toLowerCase().includes(q) ||
         item.tailo.toLowerCase().includes(q) ||
+        item.categories.some((c) => c.toLowerCase().includes(q)) ||
         item.summary.toLowerCase().includes(q) ||
         item.origin.toLowerCase().includes(q)
       );
     });
-  }, [region, keyword]);
+  }, [region, activeThemeTowns, keyword]);
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
@@ -49,7 +60,7 @@ export default function TownshipsPage() {
               雲林 20 鄉鎮市簡介與命名由來
             </h1>
             <p className="mt-1 text-xs leading-relaxed text-stone-600 sm:text-sm">
-              從濁水溪畔到海口漁村，認識咱雲林 20 個鄉鎮市的台語唸法、地方風貌與地名故事。
+              {TOWNSHIP_ORIGIN_META.subtitle}。{TOWNSHIP_ORIGIN_META.note}
             </p>
           </div>
 
@@ -62,7 +73,48 @@ export default function TownshipsPage() {
           </Link>
         </div>
 
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        {/* 地名脈絡快速主題 */}
+        <div className="mt-4 rounded-2xl border border-stone-100 bg-stone-50/70 p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="flex items-center gap-1.5 text-xs font-bold text-stone-800">
+              <BookOpen className="h-3.5 w-3.5 text-emerald-700" />
+              依地名脈絡探索
+            </p>
+            {selectedTheme && (
+              <button
+                type="button"
+                onClick={() => setSelectedTheme(null)}
+                className="text-xs font-medium text-emerald-700 hover:underline"
+              >
+                清除主題篩選
+              </button>
+            )}
+          </div>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {TOWNSHIP_ORIGIN_THEMES.map((theme) => {
+              const active = selectedTheme === theme.label;
+              return (
+                <button
+                  key={theme.label}
+                  type="button"
+                  onClick={() =>
+                    setSelectedTheme(active ? null : theme.label)
+                  }
+                  className={cn(
+                    "rounded-full px-3 py-1 text-xs font-medium transition",
+                    active
+                      ? "bg-stone-900 text-white shadow-2xs"
+                      : "border border-stone-200 bg-white text-stone-600 hover:border-stone-300"
+                  )}
+                >
+                  {theme.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap gap-1.5">
             {REGIONS.map((r) => (
               <button
@@ -96,7 +148,7 @@ export default function TownshipsPage() {
 
       {filtered.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-10 text-center text-sm text-stone-500">
-          找不到符合條件的鄉鎮市，試著清空關鍵字看看。
+          找不到符合條件的鄉鎮市，試著清空關鍵字或主題篩選看看。
         </div>
       ) : (
         <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -130,6 +182,18 @@ export default function TownshipsPage() {
                   <span className="rounded-lg bg-stone-100 px-2 py-1 text-[0.6875rem] font-medium text-stone-600">
                     舊稱：{item.oldName}
                   </span>
+                </div>
+
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {item.categories.map((cat) => (
+                    <span
+                      key={cat}
+                      className="inline-flex items-center gap-1 rounded-md bg-emerald-50/80 px-2 py-0.5 text-[0.6875rem] font-medium text-emerald-800"
+                    >
+                      <Tag className="h-2.5 w-2.5" />
+                      {cat}
+                    </span>
+                  ))}
                 </div>
 
                 <p className="mt-3 text-xs leading-relaxed text-stone-700 sm:text-sm">
