@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { MessageCircle } from "lucide-react";
 import { CreateIssueModal } from "@/components/create-issue-modal";
 import { LegalModal, type LegalTab } from "@/components/legal-modal";
@@ -82,6 +83,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             隱私權宣告
           </button>
+          <span className="text-stone-300">・</span>
+          <Link
+            href="/admin"
+            className="font-medium text-stone-500 underline-offset-2 hover:text-emerald-700 hover:underline"
+          >
+            管理後台
+          </Link>
         </div>
         <p className="mt-2 text-[0.6875rem] text-stone-400">
           目前為公開封測階段・您的每一則發聲與在乎都會真實累積呈現

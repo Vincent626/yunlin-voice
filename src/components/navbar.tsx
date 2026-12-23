@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Flame, Home, LogIn, LogOut, Megaphone, ShieldCheck } from "lucide-react";
+import { Compass, Flame, Home, LogIn, LogOut, Megaphone } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { FontSizeControl } from "@/components/font-size-control";
 import { useVoice } from "@/components/voice-provider";
@@ -19,7 +19,7 @@ export function Navbar({ onOpenCreate }: NavbarProps) {
   const navItems = [
     { href: "/", label: "民意首頁", shortLabel: "首頁", icon: Home },
     { href: "/ranking", label: "熱門排行", shortLabel: "排行", icon: Flame },
-    { href: "/admin", label: "管理後台", shortLabel: "後台", icon: ShieldCheck },
+    { href: "/townships", label: "鄉鎮簡介", shortLabel: "鄉鎮", icon: Compass },
   ];
 
   return (
