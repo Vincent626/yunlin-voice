@@ -260,6 +260,9 @@ export default function HomePage() {
               <h1 className="text-2xl font-extrabold tracking-tight text-stone-900 sm:text-3xl">
                 雲林人講予你聽
               </h1>
+              <p className="mt-0.5 text-[0.6875rem] font-medium tracking-wide text-stone-400">
+                Hûn-lîm-lâng kóng hōo lí thiann
+              </p>
               <p className="mt-1 text-xs leading-relaxed text-stone-600 sm:text-sm">
                 咱的雲林，咱的聲音。不吵架、不貼標籤，讓每一個在乎都能被看見、被統計。
               </p>

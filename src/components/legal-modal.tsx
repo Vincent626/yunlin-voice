@@ -200,6 +200,12 @@ export function LegalModal({
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               </div>
+              <div className="flex items-center justify-between">
+                <span className="font-medium text-stone-600">平台台語羅馬字</span>
+                <span className="text-[0.6875rem] font-medium tracking-wide text-stone-500">
+                  Hûn-lîm-lâng kóng hōo lí thiann
+                </span>
+              </div>
             </div>
           </div>
         ) : activeTab === "changelog" ? (
