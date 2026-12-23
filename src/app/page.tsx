@@ -11,6 +11,7 @@ import {
   Tag,
   TrendingUp,
   Users,
+  X,
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { CategoryIcon } from "@/components/category-icon";
@@ -28,6 +29,7 @@ export default function HomePage() {
   const [township, setTownship] = useState<string>("全部鄉鎮");
   const [category, setCategory] = useState<string>("全部類別");
   const [playingCategory, setPlayingCategory] = useState<string | null>(null);
+  const [mobileCategoryOpen, setMobileCategoryOpen] = useState(false);
   const [sortBy, setSortBy] = useState<"concerns" | "latest">("latest");
 
   const activeIssues = useMemo(
@@ -89,9 +91,9 @@ export default function HomePage() {
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-      {/* 頂部：本週雲林熱議焦點（點擊快速篩選） + 排隊發聲・民意卡片 + 輕量篩選 */}
+      {/* 頂部：焦點議題分類（桌面展開／手機 FAB 模式） + 排隊發聲・民意卡片 + 輕量篩選 */}
       <section id="issues-feed" className="space-y-4">
-        <div className="rounded-2xl border border-stone-200/80 bg-white px-5 py-4 shadow-2xs">
+        <div className="hidden rounded-2xl border border-stone-200/80 bg-white px-5 py-4 shadow-2xs sm:block">
           <div className="flex items-center justify-between">
             <p className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-stone-700">
               <TrendingUp className="h-4 w-4 text-emerald-700" />
@@ -124,10 +126,11 @@ export default function HomePage() {
                     active ? { background: theme.cardGradient } : undefined
                   }
                   className={cn(
-                    "rounded-xl border p-2.5 text-left transition-all",
+                    "relative rounded-xl border p-2.5 text-left transition-all duration-300",
                     active
                       ? "border-transparent text-white shadow-md ring-2 ring-stone-900/15 ring-offset-1"
-                      : "border-stone-200 bg-stone-50/60 hover:border-stone-300"
+                      : "border-stone-200 bg-stone-50/60 hover:border-stone-300",
+                    isPlaying && "animate-pulse"
                   )}
                 >
                   <div className="flex items-center justify-between text-xs">
@@ -145,6 +148,12 @@ export default function HomePage() {
                         )}
                       />
                       {cat.name}
+                      {isPlaying && (
+                        <span
+                          aria-hidden="true"
+                          className="h-1.5 w-1.5 rounded-full bg-emerald-300 shadow-[0_0_6px_rgba(110,231,183,0.95)]"
+                        />
+                      )}
                     </span>
                     <span
                       className={cn(
@@ -342,6 +351,151 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* 手機版：焦點議題分類 FAB 懸浮按鈕 */}
+      <div className="fixed bottom-5 left-4 z-40 sm:hidden">
+        <button
+          type="button"
+          onClick={() => setMobileCategoryOpen(true)}
+          style={{
+            background: getCategoryTheme(
+              category !== "全部類別"
+                ? category
+                : playingCategory ?? "環境"
+            ).cardGradient,
+          }}
+          className={cn(
+            "inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold text-white shadow-lg ring-2 ring-white/80 transition active:scale-95",
+            category === "全部類別" && playingCategory && "animate-pulse"
+          )}
+        >
+          <CategoryIcon
+            category={
+              category !== "全部類別"
+                ? category
+                : playingCategory ?? "其他"
+            }
+            className="h-4 w-4 text-white"
+          />
+          <span>
+            {category !== "全部類別"
+              ? `已篩選：${category}`
+              : playingCategory
+              ? `播放中：${playingCategory}`
+              : "焦點議題分類"}
+          </span>
+        </button>
+      </div>
+
+      {/* 手機版：焦點議題分類底部抽屜 */}
+      {mobileCategoryOpen && (
+        <div
+          onClick={() => setMobileCategoryOpen(false)}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-stone-950/50 backdrop-blur-xs sm:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="選擇焦點議題分類"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[80vh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+              <p className="flex items-center gap-1.5 text-sm font-bold text-stone-900">
+                <TrendingUp className="h-4 w-4 text-emerald-700" />
+                焦點議題分類（點擊快速篩選）
+              </p>
+              <button
+                type="button"
+                onClick={() => setMobileCategoryOpen(false)}
+                className="rounded-lg p-1 text-stone-400 hover:bg-stone-100"
+                aria-label="關閉分類選單"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {category !== "全部類別" && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCategory("全部類別");
+                  setMobileCategoryOpen(false);
+                }}
+                className="mt-3 w-full rounded-xl border border-emerald-200 bg-emerald-50 py-2 text-xs font-semibold text-emerald-800"
+              >
+                顯示全部類別
+              </button>
+            )}
+
+            <div className="mt-3 grid grid-cols-2 gap-2 pb-2">
+              {hotCategories.map((cat) => {
+                const isSelected = category === cat.name;
+                const isPlaying =
+                  category === "全部類別" && playingCategory === cat.name;
+                const active = isSelected || isPlaying;
+                const theme = getCategoryTheme(cat.name);
+                return (
+                  <button
+                    key={`mobile-${cat.name}`}
+                    type="button"
+                    onClick={() => {
+                      setCategory(isSelected ? "全部類別" : cat.name);
+                      setMobileCategoryOpen(false);
+                    }}
+                    style={
+                      active ? { background: theme.cardGradient } : undefined
+                    }
+                    className={cn(
+                      "rounded-xl border p-2.5 text-left transition-all",
+                      active
+                        ? "border-transparent text-white shadow-md"
+                        : "border-stone-200 bg-stone-50/70",
+                      isPlaying && "animate-pulse"
+                    )}
+                  >
+                    <div className="flex items-center justify-between text-xs">
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1.5 font-bold",
+                          active ? "text-white" : "text-stone-900"
+                        )}
+                      >
+                        <CategoryIcon
+                          category={cat.name}
+                          className={cn(
+                            "h-3.5 w-3.5",
+                            active ? "text-white" : theme.iconColor
+                          )}
+                        />
+                        {cat.name}
+                      </span>
+                      <span
+                        className={cn(
+                          "tabular-nums font-semibold",
+                          active ? "text-white/95" : "text-stone-700"
+                        )}
+                      >
+                        {cat.issueCount} 則
+                      </span>
+                    </div>
+                    {CATEGORY_TAILO[cat.name] && (
+                      <p
+                        className={cn(
+                          "mt-0.5 truncate text-[0.625rem] font-medium tracking-wide",
+                          active ? "text-white/80" : "text-stone-400"
+                        )}
+                      >
+                        {CATEGORY_TAILO[cat.name]}
+                      </p>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
