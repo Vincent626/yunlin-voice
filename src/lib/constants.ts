@@ -66,6 +66,22 @@ export const ISSUE_CATEGORIES = [
 
 export type IssueCategory = (typeof ISSUE_CATEGORIES)[number];
 
+/** 12 大議題分類教育部《臺灣台語常用詞辭典》標準臺羅拼音 */
+export const CATEGORY_TAILO: Record<string, string> = {
+  交通: "kau-thong",
+  環境: "khuân-kíng",
+  教育: "kàu-io̍k",
+  醫療: "i-liâu",
+  農業: "lông-gia̍p",
+  青年: "tshing-liân",
+  觀光: "kuan-kong",
+  文化: "bûn-huà",
+  建設: "kiàn-siat",
+  治安: "tī-an",
+  社福: "siā-hok",
+  其他: "kî-thann",
+};
+
 export const MAX_PHOTOS_PER_ISSUE = 3;
 export const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024;
 export const ALLOWED_PHOTO_MIME_TYPES = [

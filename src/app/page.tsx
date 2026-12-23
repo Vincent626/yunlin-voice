@@ -17,7 +17,7 @@ import { CategoryIcon } from "@/components/category-icon";
 import { IssueCarousel } from "@/components/issue-carousel";
 import { SocialShare } from "@/components/social-share";
 import { useVoice } from "@/components/voice-provider";
-import { ISSUE_CATEGORIES, YUNLIN_TOWNSHIPS } from "@/lib/constants";
+import { CATEGORY_TAILO, ISSUE_CATEGORIES, YUNLIN_TOWNSHIPS } from "@/lib/constants";
 import { getCategoryTheme } from "@/lib/category-themes";
 import { cn } from "@/lib/utils";
 
@@ -143,6 +143,16 @@ export default function HomePage() {
                       {cat.pct}%
                     </span>
                   </div>
+                  {CATEGORY_TAILO[cat.name] && (
+                    <p
+                      className={cn(
+                        "mt-0.5 truncate text-[0.625rem] font-medium tracking-wide",
+                        active ? "text-white/80" : "text-stone-400"
+                      )}
+                    >
+                      {CATEGORY_TAILO[cat.name]}
+                    </p>
+                  )}
                   <div
                     className={cn(
                       "mt-1.5 h-1.5 w-full overflow-hidden rounded-full",
