@@ -30,14 +30,19 @@ h3,
   }
 }
 
-@keyframes soundwaveExpand {
-  0% {
-    transform: scale(0.45);
-    opacity: 0.72;
-  }
+@keyframes voiceBar {
+  0%,
   100% {
-    transform: scale(2.5);
-    opacity: 0;
+    transform: scaleY(0.28);
+  }
+  25% {
+    transform: scaleY(0.95);
+  }
+  55% {
+    transform: scaleY(0.45);
+  }
+  80% {
+    transform: scaleY(0.82);
   }
 }
 
@@ -45,6 +50,7 @@ h3,
   animation: queueProgress 6000ms linear forwards;
 }
 
-.animate-soundwave-ring {
-  animation: soundwaveExpand 3.3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+.animate-voice-bar {
+  transform-origin: center;
+  animation: voiceBar 900ms ease-in-out infinite;
 }

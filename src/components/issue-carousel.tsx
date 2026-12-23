@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -30,12 +30,14 @@ interface IssueCarouselProps {
 
 const AUTO_ADVANCE_MS = 6000;
 
-const IDLE_RIPPLE_SPOTS = [
-  { xPct: 84, yPct: 22 },
-  { xPct: 18, yPct: 74 },
-  { xPct: 78, yPct: 76 },
-  { xPct: 24, yPct: 24 },
-  { xPct: 54, yPct: 20 },
+const VOICE_WAVE_BARS = [
+  { duration: "0.78s", delay: "0s" },
+  { duration: "0.94s", delay: "-0.32s" },
+  { duration: "0.66s", delay: "-0.15s" },
+  { duration: "1.08s", delay: "-0.55s" },
+  { duration: "0.82s", delay: "-0.24s" },
+  { duration: "0.72s", delay: "-0.48s" },
+  { duration: "0.98s", delay: "-0.10s" },
 ] as const;
 
 export function IssueCarousel({
@@ -48,9 +50,6 @@ export function IssueCarousel({
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
-
-  const rippleRef = useRef<HTMLDivElement | null>(null);
-  const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (activeIndex >= issues.length) {
@@ -91,52 +90,6 @@ export function IssueCarousel({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [goPrev, goNext]);
-
-  // 切換卡片時將聲波重設到該卡片的柔和預設位置（不觸發多餘重繪）
-  const resetRippleToIdle = useCallback(
-    (cardEl?: HTMLElement | null) => {
-      const ripple = rippleRef.current;
-      if (!ripple) return;
-      const spot = IDLE_RIPPLE_SPOTS[activeIndex % IDLE_RIPPLE_SPOTS.length];
-      if (cardEl) {
-        const x = (cardEl.clientWidth * spot.xPct) / 100;
-        const y = (cardEl.clientHeight * spot.yPct) / 100;
-        ripple.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
-      } else {
-        ripple.style.transform = `translate3d(280px, 80px, 0) translate(-50%, -50%)`;
-      }
-    },
-    [activeIndex]
-  );
-
-  useEffect(() => {
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    const ripple = rippleRef.current;
-    const cardEl = ripple?.parentElement ?? null;
-    resetRippleToIdle(cardEl);
-  }, [activeIndex, resetRippleToIdle]);
-
-  const handleCardMouseMove = useCallback(
-    (e: React.MouseEvent<HTMLElement>) => {
-      const rect = e.currentTarget.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      rafRef.current = requestAnimationFrame(() => {
-        if (rippleRef.current) {
-          rippleRef.current.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
-        }
-      });
-    },
-    []
-  );
-
-  const handleCardMouseLeave = useCallback(
-    (e: React.MouseEvent<HTMLElement>) => {
-      resetRippleToIdle(e.currentTarget);
-    },
-    [resetRippleToIdle]
-  );
 
   if (isLoading) {
     return (
@@ -310,8 +263,6 @@ export function IssueCarousel({
             return (
               <article
                 key={issue.id}
-                onMouseMove={isFront ? handleCardMouseMove : undefined}
-                onMouseLeave={isFront ? handleCardMouseLeave : undefined}
                 style={{
                   background: theme.cardGradient,
                   transform: `translateY(${offset * 14}px) scale(${
@@ -343,38 +294,31 @@ export function IssueCarousel({
 
                 <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-white/10 blur-2xl" />
 
-                {/* 音波擴散視覺效果（GPU translate3d 零重繪跟隨游標） */}
-                {isFront && (
-                  <div
-                    ref={rippleRef}
-                    aria-hidden="true"
-                    style={{
-                      left: 0,
-                      top: 0,
-                      transform: "translate3d(280px, 80px, 0) translate(-50%, -50%)",
-                      willChange: "transform",
-                    }}
-                    className="pointer-events-none absolute flex h-44 w-44 items-center justify-center"
-                  >
-                    <span className="animate-soundwave-ring absolute h-20 w-20 rounded-full border border-emerald-300/35" />
-                    <span
-                      className="animate-soundwave-ring absolute h-20 w-20 rounded-full border border-emerald-200/25"
-                      style={{ animationDelay: "1.1s" }}
-                    />
-                    <span
-                      className="animate-soundwave-ring absolute h-20 w-20 rounded-full border border-white/20"
-                      style={{ animationDelay: "2.2s" }}
-                    />
-                  </div>
-                )}
-
                 <div className="relative z-10">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-2.5 py-1 font-semibold text-emerald-200">
-                        <span className="relative flex h-2.5 w-2.5 items-center justify-center">
-                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                      <span className="inline-flex items-center gap-2 rounded-full bg-emerald-500/20 px-2.5 py-1 font-semibold text-emerald-200">
+                        <span
+                          aria-hidden="true"
+                          className="inline-flex h-3.5 items-center gap-[2px]"
+                        >
+                          {VOICE_WAVE_BARS.map((bar, barIdx) => (
+                            <span
+                              key={barIdx}
+                              style={
+                                isPaused
+                                  ? { transform: "scaleY(0.32)" }
+                                  : {
+                                      animationDuration: bar.duration,
+                                      animationDelay: bar.delay,
+                                    }
+                              }
+                              className={cn(
+                                "h-3.5 w-[2px] rounded-full bg-emerald-300 transition-transform",
+                                !isPaused && "animate-voice-bar"
+                              )}
+                            />
+                          ))}
                         </span>
                         正在發聲中・{formatSerial(issue.serialNumber)}
                       </span>
