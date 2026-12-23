@@ -16,6 +16,7 @@
    - 所有發言與議題**固定使用小堅果人物圖**（[public/nut-avatar.png](file:///D:/AI/yunlin-voice/public/nut-avatar.png)）。
    - 發言者名稱統一使用 **6 位數流水號**（`#000001`、`#000002`…，由 [utils.ts](file:///D:/AI/yunlin-voice/src/lib/utils.ts) `formatSerial` 格式化）。
    - 前台文案**嚴禁出現工程技術術語**（不提 Cloudflare D1、R2、API、OAuth、localStorage 等）。
+   - 台語文規範：依教育部《臺灣台語常用詞辭典》統一使用標準漢字「**雲林人講予你聽**」（`Hûn-lîm-lâng kóng hōo lí thiann`）與「咱的」，避免借音錯別字「乎」。
 3. **字型、全局字級與圖示**：
    - 全站標題（`h1`～`h3`）透過 `next/font/google` 打包同源 `Noto Serif TC`（思源宋體）靜態切片，按鈕、標籤與數據維持俐落黑體，兼具人文溫度與可讀性。
    - 採 `rem` 基準實作全站同步字級縮放；全站 UI 使用 `lucide-react`。

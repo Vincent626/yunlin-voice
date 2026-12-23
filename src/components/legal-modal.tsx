@@ -212,6 +212,15 @@ export function LegalModal({
           <div className="space-y-3 text-xs leading-relaxed text-stone-700">
             {[
               {
+                version: "v1.4",
+                date: "2026/12/24",
+                title: "台語文正名與臺羅拼音標示",
+                items: [
+                  "依教育部《臺灣台語常用詞辭典》將站名正名為「雲林人講予你聽」",
+                  "於首頁主標題與「關於與開發者」加入標準臺羅拼音（Hûn-lîm-lâng kóng hōo lí thiann）",
+                ],
+              },
+              {
                 version: "v1.3",
                 date: "2026/12/16",
                 title: "分類擴充、字體升級與填寫指引",
