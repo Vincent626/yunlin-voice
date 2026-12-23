@@ -1,7 +1,7 @@
 # Yunlin Voice 專案記憶（Memory）
 
 ## 基本資訊
-- **專案名稱**：雲林人講乎你聽（`yunlin-voice`）
+- **專案名稱**：雲林人講予你聽（`yunlin-voice`）
 - **GitHub Repo**：https://github.com/Vincent626/yunlin-voice （主分支：`main`）
 - **線上正式網址**：https://yunlin-voice.pages.dev
 - **Cloudflare D1**：`yunlin-voice-db`（ID: `b1b766e5-ef60-40af-ae14-8acd0c7fe259`，區域：APAC）

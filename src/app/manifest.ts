@@ -4,8 +4,8 @@ export const dynamic = "force-static";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "雲林人講乎你聽｜咱的雲林，咱的聲音。",
-    short_name: "雲林人講乎你聽",
+    name: "雲林人講予你聽｜咱的雲林，咱的聲音。",
+    short_name: "雲林人講予你聽",
     description:
       "雲林縣民公共議題與民意蒐集平台。不吵架、不貼標籤，讓每一個在乎都能被看見。",
     start_url: "/",

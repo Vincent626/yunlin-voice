@@ -258,7 +258,7 @@ export default function HomePage() {
             <BrandLogo className="h-11 w-11 shrink-0 sm:h-14 sm:w-14" />
             <div className="min-w-0">
               <h1 className="text-2xl font-extrabold tracking-tight text-stone-900 sm:text-3xl">
-                雲林人講乎你聽
+                雲林人講予你聽
               </h1>
               <p className="mt-1 text-xs leading-relaxed text-stone-600 sm:text-sm">
                 咱的雲林，咱的聲音。不吵架、不貼標籤，讓每一個在乎都能被看見、被統計。
@@ -269,7 +269,7 @@ export default function HomePage() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-medium text-stone-500">分享給鄉親：</span>
             <SocialShare
-              title="雲林人講乎你聽｜咱的雲林，咱的聲音。"
+              title="雲林人講予你聽｜咱的雲林，咱的聲音。"
               text="把生活心聲變成雲林公共待辦事項"
               compact
             />

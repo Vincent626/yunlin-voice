@@ -167,7 +167,7 @@ export function IssueDetailClient({ id }: { id: string }) {
           <div className="flex flex-wrap items-center gap-2">
             <SocialShare
               title={`${issue.title}（${issue.township}・${issue.category}）`}
-              text="一起來雲林人講乎你聽按下我也在乎"
+              text="一起來雲林人講予你聽按下我也在乎"
               compact
             />
 

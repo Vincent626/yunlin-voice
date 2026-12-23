@@ -22,7 +22,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex-1">{children}</div>
       <footer className="border-t border-stone-200 bg-white py-6 text-center text-xs text-stone-500">
         <p className="font-medium text-stone-700">
-          雲林人講乎你聽｜咱的雲林，咱的聲音。
+          雲林人講予你聽｜咱的雲林，咱的聲音。
         </p>
         <p className="mt-1.5">
           設計與公民參與理念致敬：

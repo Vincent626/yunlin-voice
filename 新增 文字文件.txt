@@ -1,0 +1,4 @@
+
+Resume with -c (or command below):
+agy --conversation=53f99a3c-6a9a-4337-b58c-56cf2855dc66
+PS D:\AI\yunlin-voice>

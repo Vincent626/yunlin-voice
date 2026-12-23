@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { INITIAL_ISSUES } from "@/lib/mock-data";
 
 export const dynamic = "force-static";
-export const alt = "雲林人講乎你聽 — 公共議題";
+export const alt = "雲林人講予你聽 — 公共議題";
 export const size = {
   width: 1200,
   height: 630,
@@ -21,7 +21,7 @@ export default async function IssueOpenGraphImage({
   const { id } = await params;
   const issue = INITIAL_ISSUES.find((i) => i.id === id);
 
-  const title = issue?.title ?? "雲林人講乎你聽｜公共議題";
+  const title = issue?.title ?? "雲林人講予你聽｜公共議題";
   const township = issue?.township ?? "雲林縣";
   const category = issue?.category ?? "公共議題";
   const excerpt = issue
@@ -133,7 +133,7 @@ export default async function IssueOpenGraphImage({
                 color: "#047857",
               }}
             >
-              <span>雲林人講乎你聽</span>
+              <span>雲林人講予你聽</span>
               <span
                 style={{
                   width: "2px",

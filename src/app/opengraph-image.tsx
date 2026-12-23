@@ -3,7 +3,7 @@ import path from "node:path";
 import { ImageResponse } from "next/og";
 
 export const dynamic = "force-static";
-export const alt = "雲林人講乎你聽｜咱的雲林，咱的聲音。";
+export const alt = "雲林人講予你聽｜咱的雲林，咱的聲音。";
 export const size = {
   width: 1200,
   height: 630,
@@ -89,7 +89,7 @@ export default function OpenGraphImage() {
               color: "#1c1917",
             }}
           >
-            雲林人講乎你聽
+            雲林人講予你聽
           </div>
           <div style={{ fontSize: "34px", color: "#57534e" }}>
             咱的雲林，咱的聲音。每一個在乎都可能帶來改變。

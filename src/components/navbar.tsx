@@ -30,7 +30,7 @@ export function Navbar({ onOpenCreate }: NavbarProps) {
             <BrandLogo className="h-8 w-8 sm:h-9 sm:w-9" />
             <div className="hidden sm:block">
               <p className="text-sm font-bold leading-tight text-stone-900">
-                雲林人講乎你聽
+                雲林人講予你聽
               </p>
               <p className="text-[0.6875rem] text-stone-500">咱的雲林，咱的聲音</p>
             </div>

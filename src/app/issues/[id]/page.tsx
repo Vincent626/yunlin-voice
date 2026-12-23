@@ -16,12 +16,12 @@ export async function generateMetadata({
 
   if (!issue) {
     return {
-      title: "議題詳情｜雲林人講乎你聽",
+      title: "議題詳情｜雲林人講予你聽",
       description: "咱的雲林，咱的聲音。雲林縣民公共議題與民意蒐集平台。",
     };
   }
 
-  const title = `${issue.title}（${issue.township}・${issue.category}）｜雲林人講乎你聽`;
+  const title = `${issue.title}（${issue.township}・${issue.category}）｜雲林人講予你聽`;
   const description =
     issue.content.length > 110
       ? `${issue.content.slice(0, 110)}…`
@@ -35,7 +35,7 @@ export async function generateMetadata({
       description,
       type: "article",
       locale: "zh_TW",
-      siteName: "雲林人講乎你聽",
+      siteName: "雲林人講予你聽",
     },
     twitter: {
       card: "summary_large_image",

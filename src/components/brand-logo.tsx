@@ -5,7 +5,7 @@ interface BrandLogoProps {
 }
 
 /**
- * 雲林人講乎你聽品牌 SVG 標誌：
+ * 雲林人講予你聽品牌 SVG 標誌：
  * 翠綠底象徵雲林大地，對話氣泡與聲波代表「我要發聲」，暖心符號代表「我也在乎」。
  */
 export function BrandLogo({ className }: BrandLogoProps) {
