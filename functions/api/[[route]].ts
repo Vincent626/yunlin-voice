@@ -340,8 +340,11 @@ export const onRequest = async (context: {
   const method = request.method.toUpperCase();
 
   try {
-    // OPTIONS /api/v1/issues（公開唯讀開放資料 CORS 預檢）
-    if (method === "OPTIONS" && path === "/v1/issues") {
+    // OPTIONS /api/v1/issues & /api/v1/stats（公開唯讀開放資料 CORS 預檢）
+    if (
+      method === "OPTIONS" &&
+      (path === "/v1/issues" || path === "/v1/stats")
+    ) {
       return new Response(null, {
         status: 204,
         headers: {
@@ -353,7 +356,88 @@ export const onRequest = async (context: {
       });
     }
 
-    // GET /api/v1/issues（非官方民間公開唯讀 API：零個資、支援 township / category / sort / limit）
+    // GET /api/v1/stats（非官方民間公開唯讀統計 API：20 鄉鎮市 × 12 分類彙整）
+    if (method === "GET" && path === "/v1/stats") {
+      const rowsRes = await db
+        .prepare(
+          "SELECT township, category, concerns_count FROM issues WHERE status = 'active'"
+        )
+        .all<{ township: string; category: string; concerns_count: number }>();
+
+      const townshipMap = new Map<
+        string,
+        { issueCount: number; concernsCount: number }
+      >();
+      const categoryMap = new Map<
+        string,
+        { issueCount: number; concernsCount: number }
+      >();
+      let totalConcerns = 0;
+
+      for (const row of rowsRes.results) {
+        totalConcerns += row.concerns_count;
+
+        const tPrev = townshipMap.get(row.township) ?? {
+          issueCount: 0,
+          concernsCount: 0,
+        };
+        townshipMap.set(row.township, {
+          issueCount: tPrev.issueCount + 1,
+          concernsCount: tPrev.concernsCount + row.concerns_count,
+        });
+
+        const cPrev = categoryMap.get(row.category) ?? {
+          issueCount: 0,
+          concernsCount: 0,
+        };
+        categoryMap.set(row.category, {
+          issueCount: cPrev.issueCount + 1,
+          concernsCount: cPrev.concernsCount + row.concerns_count,
+        });
+      }
+
+      const byTownship = Array.from(townshipMap.entries())
+        .map(([township, data]) => ({ township, ...data }))
+        .sort((a, b) => b.concernsCount - a.concernsCount);
+
+      const byCategory = Array.from(categoryMap.entries())
+        .map(([category, data]) => ({ category, ...data }))
+        .sort((a, b) =>
+          b.issueCount !== a.issueCount
+            ? b.issueCount - a.issueCount
+            : b.concernsCount - a.concernsCount
+        );
+
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          platform: {
+            name: "雲林人講予你聽 (Yunlin Voice)",
+            nature: "非官方民間公民參與平台（唯讀開放資料）",
+            license: "CC BY 4.0（請註明資料來源：雲林人講予你聽）",
+            url: url.origin,
+          },
+          generatedAt: new Date().toISOString(),
+          summary: {
+            totalIssues: rowsRes.results.length,
+            totalConcerns,
+          },
+          byTownship,
+          byCategory,
+        }),
+        {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "GET, OPTIONS",
+            "Cache-Control": "public, max-age=60",
+          },
+        }
+      );
+    }
+
+    // GET /api/v1/issues（非官方民間公開唯讀 API：零個資、支援 township / category / sort / limit / page）
     if (method === "GET" && path === "/v1/issues") {
       const rawTownship = (url.searchParams.get("township") || "").trim();
       const rawCategory = (url.searchParams.get("category") || "").trim();
@@ -362,6 +446,11 @@ export const onRequest = async (context: {
       const limit = Number.isFinite(parsedLimit)
         ? Math.min(100, Math.max(1, Math.floor(parsedLimit)))
         : 50;
+      const parsedPage = Number(url.searchParams.get("page") || "1");
+      const page = Number.isFinite(parsedPage)
+        ? Math.max(1, Math.floor(parsedPage))
+        : 1;
+      const offset = (page - 1) * limit;
 
       const township = ALLOWED_TOWNSHIPS.has(rawTownship) ? rawTownship : null;
       const category = ALLOWED_CATEGORIES.has(rawCategory) ? rawCategory : null;
@@ -377,17 +466,23 @@ export const onRequest = async (context: {
         bindings.push(category);
       }
 
+      const whereSql = whereClauses.join(" AND ");
       const orderSql =
         sort === "latest"
           ? "created_at DESC"
           : "concerns_count DESC, created_at DESC";
 
-      const sql = `SELECT id, serial_number, title, content, township, location_detail, category, concerns_count, created_at, updated_at FROM issues WHERE ${whereClauses.join(" AND ")} ORDER BY ${orderSql} LIMIT ?`;
-      bindings.push(limit);
+      const countRow = await db
+        .prepare(`SELECT COUNT(*) AS cnt FROM issues WHERE ${whereSql}`)
+        .bind(...bindings)
+        .first<{ cnt: number }>();
+      const total = Number(countRow?.cnt ?? 0);
+
+      const sql = `SELECT id, serial_number, title, content, township, location_detail, category, concerns_count, created_at, updated_at FROM issues WHERE ${whereSql} ORDER BY ${orderSql} LIMIT ? OFFSET ?`;
 
       const res = await db
         .prepare(sql)
-        .bind(...bindings)
+        .bind(...bindings, limit, offset)
         .all<IssueRow>();
 
       const staticIds = new Set([
@@ -401,7 +496,7 @@ export const onRequest = async (context: {
       ]);
 
       const issues = res.results.map((row, idx) => {
-        const serial = row.serial_number ?? res.results.length - idx;
+        const serial = row.serial_number ?? total - offset - idx;
         const issueUrl = staticIds.has(row.id)
           ? `${url.origin}/issues/${row.id}`
           : `${url.origin}/issue?id=${encodeURIComponent(row.id)}`;
@@ -428,6 +523,7 @@ export const onRequest = async (context: {
           platform: {
             name: "雲林人講予你聽 (Yunlin Voice)",
             nature: "非官方民間公民參與平台（唯讀開放資料）",
+            license: "CC BY 4.0（請註明資料來源：雲林人講予你聽）",
             url: url.origin,
           },
           generatedAt: new Date().toISOString(),
@@ -436,10 +532,13 @@ export const onRequest = async (context: {
             category: category ?? "all",
             sort,
             limit,
+            page,
           },
           summary: {
-            totalIssues: issues.length,
+            totalIssues: total,
+            returnedIssues: issues.length,
             totalConcerns,
+            totalPages: Math.max(1, Math.ceil(total / limit)),
           },
           issues,
         }),

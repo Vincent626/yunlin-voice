@@ -70,6 +70,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <span className="text-stone-300">・</span>
           <button
             type="button"
+            onClick={() => openLegal("opendata")}
+            className="font-medium text-stone-600 underline-offset-2 hover:text-emerald-700 hover:underline"
+          >
+            開放資料
+          </button>
+          <span className="text-stone-300">・</span>
+          <button
+            type="button"
             onClick={() => openLegal("disclaimer")}
             className="font-medium text-stone-600 underline-offset-2 hover:text-emerald-700 hover:underline"
           >

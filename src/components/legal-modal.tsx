@@ -15,7 +15,12 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type LegalTab = "about" | "changelog" | "disclaimer" | "privacy";
+export type LegalTab =
+  | "about"
+  | "changelog"
+  | "opendata"
+  | "disclaimer"
+  | "privacy";
 
 interface LegalModalProps {
   open: boolean;
@@ -27,6 +32,7 @@ interface LegalModalProps {
 const TAB_TITLES: Record<LegalTab, string> = {
   about: "關於與開發者資訊",
   changelog: "版本更新歷程",
+  opendata: "開放資料說明",
   disclaimer: "免責聲明",
   privacy: "隱私權宣告",
 };
@@ -71,6 +77,8 @@ export function LegalModal({
               <Info className="h-5 w-5 text-emerald-700" />
             ) : activeTab === "changelog" ? (
               <History className="h-5 w-5 text-emerald-700" />
+            ) : activeTab === "opendata" ? (
+              <Code2 className="h-5 w-5 text-emerald-700" />
             ) : activeTab === "disclaimer" ? (
               <FileText className="h-5 w-5 text-emerald-700" />
             ) : (
@@ -96,13 +104,15 @@ export function LegalModal({
         {/* 分頁切換 */}
         <div className="shrink-0 px-5 pt-4 sm:px-6">
           <div className="inline-flex flex-wrap gap-1 rounded-xl bg-stone-100 p-1">
-            {(["about", "changelog", "disclaimer", "privacy"] as LegalTab[]).map((tab) => (
+            {(
+              ["about", "changelog", "opendata", "disclaimer", "privacy"] as LegalTab[]
+            ).map((tab) => (
               <button
                 key={tab}
                 type="button"
                 onClick={() => onTabChange(tab)}
                 className={cn(
-                  "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
+                  "rounded-lg px-2.5 py-1.5 text-xs font-semibold transition",
                   activeTab === tab
                     ? "bg-white text-emerald-800 shadow-2xs"
                     : "text-stone-600 hover:text-stone-900"
@@ -112,6 +122,8 @@ export function LegalModal({
                   ? "關於與開發者"
                   : tab === "changelog"
                   ? "更新歷程"
+                  : tab === "opendata"
+                  ? "開放資料"
                   : tab === "disclaimer"
                   ? "免責聲明"
                   : "隱私權宣告"}
@@ -305,6 +317,58 @@ export function LegalModal({
                 </ul>
               </div>
             ))}
+          </div>
+        ) : activeTab === "opendata" ? (
+          <div className="space-y-3.5 text-xs leading-relaxed text-stone-700">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5">
+              <p className="font-bold text-emerald-900">
+                非官方開放資料聲明・CC BY 4.0 授權
+              </p>
+              <p className="mt-1 text-emerald-950/80">
+                本平台為民間發起之雲林公共議題彙整平台，非縣府官方系統。為促進公共討論透明客觀，公開議題與統計數據採{" "}
+                <strong>CC BY 4.0</strong>{" "}
+                授權開放唯讀取用（引用請註明資料來源：雲林人講予你聽），內容全程去識別化、不含任何個人資料。
+              </p>
+            </div>
+
+            <div className="space-y-2.5 rounded-xl border border-stone-200 bg-stone-50/70 p-3.5">
+              <p className="font-bold text-stone-900">公開唯讀資料端點</p>
+              <div>
+                <p className="font-semibold text-stone-800">
+                  1. 公開議題清單（支援分頁與篩選）
+                </p>
+                <code className="mt-1 block overflow-x-auto rounded-lg bg-white px-2.5 py-1.5 text-[0.6875rem] text-emerald-800">
+                  GET /api/v1/issues?township=斗六市&amp;category=交通&amp;sort=concerns&amp;limit=50&amp;page=1
+                </code>
+                <a
+                  href="/api/v1/issues"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1.5 inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline"
+                >
+                  開啟 /api/v1/issues 即時資料
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+
+              <div className="border-t border-stone-200 pt-2.5">
+                <p className="font-semibold text-stone-800">
+                  2. 雲林 20 鄉鎮市 × 12 類別彙整統計
+                </p>
+                <code className="mt-1 block overflow-x-auto rounded-lg bg-white px-2.5 py-1.5 text-[0.6875rem] text-emerald-800">
+                  GET /api/v1/stats
+                </code>
+                <a
+                  href="/api/v1/stats"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1.5 inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline"
+                >
+                  開啟 /api/v1/stats 即時統計
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+            </div>
           </div>
         ) : activeTab === "disclaimer" ? (
           <div className="space-y-2.5 text-sm leading-relaxed text-stone-700">
