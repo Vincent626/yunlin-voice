@@ -159,6 +159,33 @@ function detectCategory(text: string): string {
   return "其他";
 }
 
+async function verifyReachableUrl(url: string): Promise<string | null> {
+  try {
+    let res = await fetch(url, {
+      method: "HEAD",
+      redirect: "follow",
+      signal: AbortSignal.timeout(4000),
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; YunlinVoiceBot/1.0)",
+      },
+    });
+    if (res.status === 405 || res.status === 403) {
+      res = await fetch(url, {
+        method: "GET",
+        redirect: "follow",
+        signal: AbortSignal.timeout(4000),
+        headers: {
+          "User-Agent": "Mozilla/5.0 (compatible; YunlinVoiceBot/1.0)",
+        },
+      });
+    }
+    if (!res.ok) return null;
+    return res.url || url;
+  } catch {
+    return null;
+  }
+}
+
 export async function runCurationFetch(
   db: CurationDb,
   limitPerRun = 10
@@ -237,10 +264,15 @@ export async function runCurationFetch(
 
       const township = detectTownship(combinedText);
       const category = detectCategory(combinedText);
+
+      // 驗證原文連結可正常開啟，若 error 或逾時則不納入
+      const verifiedUrl = await verifyReachableUrl(rawLink);
+      if (!verifiedUrl) continue;
+
       const summaryBase =
         rawDesc && rawDesc.length > 20 && !rawDesc.startsWith(cleanTitle)
           ? rawDesc.slice(0, 260)
-          : `${cleanTitle}（來源：${rawSource}）`;
+          : cleanTitle;
 
       let publishedIso: string | null = null;
       if (pubDateRaw) {
@@ -262,7 +294,7 @@ export async function runCurationFetch(
           township,
           category,
           rawSource.slice(0, 40),
-          rawLink.slice(0, 500),
+          verifiedUrl.slice(0, 500),
           publishedIso,
           nowIso
         )
