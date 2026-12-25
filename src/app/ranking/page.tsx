@@ -125,6 +125,14 @@ export default function RankingPage() {
               <Download className="h-3.5 w-3.5" />
               匯出民意清單 (CSV)
             </button>
+            <a
+              href="/api/v1/issues"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-medium text-stone-600 shadow-2xs transition hover:bg-stone-50"
+            >
+              開放資料 JSON
+            </a>
             <button
               type="button"
               onClick={() =>

@@ -340,6 +340,121 @@ export const onRequest = async (context: {
   const method = request.method.toUpperCase();
 
   try {
+    // OPTIONS /api/v1/issues（公開唯讀開放資料 CORS 預檢）
+    if (method === "OPTIONS" && path === "/v1/issues") {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Methods": "GET, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type",
+          "Access-Control-Max-Age": "86400",
+        },
+      });
+    }
+
+    // GET /api/v1/issues（非官方民間公開唯讀 API：零個資、支援 township / category / sort / limit）
+    if (method === "GET" && path === "/v1/issues") {
+      const rawTownship = (url.searchParams.get("township") || "").trim();
+      const rawCategory = (url.searchParams.get("category") || "").trim();
+      const sort = url.searchParams.get("sort") === "latest" ? "latest" : "concerns";
+      const parsedLimit = Number(url.searchParams.get("limit") || "50");
+      const limit = Number.isFinite(parsedLimit)
+        ? Math.min(100, Math.max(1, Math.floor(parsedLimit)))
+        : 50;
+
+      const township = ALLOWED_TOWNSHIPS.has(rawTownship) ? rawTownship : null;
+      const category = ALLOWED_CATEGORIES.has(rawCategory) ? rawCategory : null;
+
+      const whereClauses = ["status = 'active'"];
+      const bindings: unknown[] = [];
+      if (township) {
+        whereClauses.push("township = ?");
+        bindings.push(township);
+      }
+      if (category) {
+        whereClauses.push("category = ?");
+        bindings.push(category);
+      }
+
+      const orderSql =
+        sort === "latest"
+          ? "created_at DESC"
+          : "concerns_count DESC, created_at DESC";
+
+      const sql = `SELECT id, serial_number, title, content, township, location_detail, category, concerns_count, created_at, updated_at FROM issues WHERE ${whereClauses.join(" AND ")} ORDER BY ${orderSql} LIMIT ?`;
+      bindings.push(limit);
+
+      const res = await db
+        .prepare(sql)
+        .bind(...bindings)
+        .all<IssueRow>();
+
+      const staticIds = new Set([
+        "issue-1",
+        "issue-2",
+        "issue-3",
+        "issue-4",
+        "issue-5",
+        "issue-6",
+        "issue-7",
+      ]);
+
+      const issues = res.results.map((row, idx) => {
+        const serial = row.serial_number ?? res.results.length - idx;
+        const issueUrl = staticIds.has(row.id)
+          ? `${url.origin}/issues/${row.id}`
+          : `${url.origin}/issue?id=${encodeURIComponent(row.id)}`;
+        return {
+          id: row.id,
+          serial: `#${String(serial).padStart(6, "0")}`,
+          title: row.title,
+          content: row.content,
+          township: row.township,
+          locationDetail: row.location_detail ?? null,
+          category: row.category,
+          concernsCount: row.concerns_count,
+          url: issueUrl,
+          createdAt: row.created_at,
+          updatedAt: row.updated_at,
+        };
+      });
+
+      const totalConcerns = issues.reduce((sum, i) => sum + i.concernsCount, 0);
+
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          platform: {
+            name: "雲林人講予你聽 (Yunlin Voice)",
+            nature: "非官方民間公民參與平台（唯讀開放資料）",
+            url: url.origin,
+          },
+          generatedAt: new Date().toISOString(),
+          filters: {
+            township: township ?? "all",
+            category: category ?? "all",
+            sort,
+            limit,
+          },
+          summary: {
+            totalIssues: issues.length,
+            totalConcerns,
+          },
+          issues,
+        }),
+        {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "GET, OPTIONS",
+            "Cache-Control": "public, max-age=60",
+          },
+        }
+      );
+    }
+
     // GET /api/auth/me（僅回傳是否已登入與 LINE 登入是否啟用，絕不回傳任何個資或內部 ID）
     if (method === "GET" && path === "/auth/me") {
       const sessionUserId = await getSessionUserId(request, env);
