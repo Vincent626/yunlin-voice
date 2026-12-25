@@ -243,6 +243,17 @@ export function LegalModal({
           <div className="space-y-3 text-xs leading-relaxed text-stone-700">
             {[
               {
+                version: "v1.5",
+                date: "2026/12/25",
+                title: "開放資料 API、民意匯出與手機體驗升級",
+                items: [
+                  "回歸 100% 純粹鄉親「LINE 匿名登入發聲」機制，確保每則心聲皆來自真實生活現場",
+                  "新增「匯出民意清單 (CSV)」與「公共議題彙整報告」，方便送交公部門或公開討論",
+                  "開放非官方唯讀開放資料端點（/api/v1/issues、/api/v1/stats）並採 CC BY 4.0 授權",
+                  "分類卡片改以迷你語音聲波呈現，修復手機觸控輪播並支援左右滑動換卡，補齊全站標籤圖示",
+                ],
+              },
+              {
                 version: "v1.4",
                 date: "2026/12/24",
                 title: "台語文正名與臺羅拼音標示",

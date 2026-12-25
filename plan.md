@@ -24,11 +24,13 @@
   5. **熱門排行（`/ranking`）與雲林 20 鄉鎮簡介（`/townships`）**：互動式 SVG 鄉鎮熱度地圖（含各鄉鎮標準臺羅拼音與排序切換）以及收錄 1 市 5 鎮 14 鄉舊地名與命名由來的鄉鎮簡介專頁。
   6. **議題詳情、分享與公開資訊**：OG 縮圖、iOS `apple-icon`、PWA `manifest.webmanifest`、Wikimedia 官方社群分享 SVG（LINE / Threads / FB）、`ScrollToTop`、頁尾管理後台與 Threads 審查留言入口、關於與開發者／**版本更新歷程**／免責聲明／隱私權宣告 Modal。
 
-### Phase 2：真實資料、雙管道策展與資安防護（✅ 封測版已上線，2026-12-24 更新）
-- **Database（Cloudflare D1）**：已建立 `yunlin-voice-db`（APAC）並套用 `0001`～`0007` 遷移（`users`、`issues`、`concerns`、`photos`、`reports`、`security_events`、`curated_drafts`），且已完成雲林全縣 20 鄉鎮市去識別化公共議題點亮（共 24 則）。
-- **雙管道民意蒐集（主動發聲 ＋ 被動定時撈取）**：
-  - 主動發聲：鄉親透過 LINE 匿名登入發表心聲。
-  - 被動撈取：[workers/curation-cron](file:///D:/AI/yunlin-voice/workers/curation-cron/wrangler.toml)（`yunlin-voice-curation-cron`）每日 08:00 自動掃描公開新聞 RSS 並去重寫入 `curated_drafts` 待審區；`/admin` 後台支援一鍵「立即撈取最新議題」及「核准公開／略過」審核流程。
+### Phase 2：真實資料、開放資料與資安防護（✅ 封測版已上線，2026-12-25 更新）
+- **Database（Cloudflare D1）**：已建立 `yunlin-voice-db`（APAC）並套用資料庫遷移，收錄全雲林 20 鄉鎮市去識別化公共議題與鄉親真實發聲（共 24 則）。
+- **純粹主動發聲機制**：已移除新聞 RSS 自動撈取管線，確保平台 100% 僅收錄鄉親透過 LINE 匿名登入親自發表的真實生活心聲。
+- **民意匯出與非官方開放資料 API（CC BY 4.0）**：
+  - [export-issues.ts](file:///D:/AI/yunlin-voice/src/lib/export-issues.ts)：管理後台（`/admin`）與熱門排行（`/ranking`）支援匯出 UTF-8 BOM CSV（Excel 相容）及結構化公共議題彙整報告（`.md`）。
+  - [functions/api/[[route]].ts](file:///D:/AI/yunlin-voice/functions/api/[[route]].ts)：新增公開唯讀開放資料端點 `GET /api/v1/issues`（支援鄉鎮、分類、排序、分頁）與 `GET /api/v1/stats`（20 鄉鎮市 × 12 類別統計），含 60 秒邊緣快取與跨網域 `CORS: *`，供縣府數位團隊、議員、媒體與公民客觀取用。
+  - [legal-modal.tsx](file:///D:/AI/yunlin-voice/src/components/legal-modal.tsx)：頁尾新增「開放資料」說明分頁。
 - **Backend API（Cloudflare Pages Functions）**：
   - [functions/api/[[route]].ts](file:///D:/AI/yunlin-voice/functions/api/[[route]].ts)：完整實作 `/api/bootstrap`、`/api/admin/bootstrap`、`/api/issues`、`/api/issues/:id/concern`、`/api/issues/:id/report`、`/api/issues/:id`、`/api/reports/:id`。
   - [functions/issue.ts](file:///D:/AI/yunlin-voice/functions/issue.ts)：透過 `HTMLRewriter` 為 `/issue?id=...` 新議題動態注入專屬 `og:title`、`og:description`（含內文摘要與在乎人數）。
