@@ -47,8 +47,74 @@ const CATEGORY_KEYWORD_RULES: Array<{ category: string; tokens: string[] }> = [
 ];
 
 const RSS_FEEDS = [
-  "https://news.google.com/rss/search?q=%E9%9B%B2%E6%9E%97+%E4%BA%A4%E9%80%9A+OR+%E6%8E%92%E6%B0%B4+OR+%E8%BE%B2%E6%B0%B4%E8%B7%AF+OR+%E9%86%AB%E7%99%82+OR+%E9%95%B7%E7%85%A7&hl=zh-TW&gl=TW&ceid=TW:zh-Hant",
-  "https://news.google.com/rss/search?q=%E9%9B%B2%E6%9E%97+%E6%94%B9%E5%96%84+OR+%E6%B0%91%E7%9C%BE%E5%8F%8D%E6%98%A0+OR+%E6%9C%83%E5%8B%98&hl=zh-TW&gl=TW&ceid=TW:zh-Hant",
+  // 國發會公共政策網路參與平台（Join）雲林相關提案
+  "https://news.google.com/rss/search?q=site:join.gov.tw+%E9%9B%B2%E6%9E%97&hl=zh-TW&gl=TW&ceid=TW:zh-Hant",
+  // PeoPo 公民新聞雲林地方報導
+  "https://news.google.com/rss/search?q=site:peopo.org+%E9%9B%B2%E6%9E%97&hl=zh-TW&gl=TW&ceid=TW:zh-Hant",
+  // 嚴格限定民眾反映、陳情、會勘、待改善、困擾等民生訴求
+  "https://news.google.com/rss/search?q=%E9%9B%B2%E6%9E%97+(%E6%B0%91%E7%9C%BE%E5%8F%8D%E6%98%A0+OR+%E9%99%B3%E6%83%85+OR+%E6%9C%83%E5%8B%98+OR+%E5%BE%85%E6%94%B9%E5%96%84+OR+%E5%9B%B0%E6%93%BE)&hl=zh-TW&gl=TW&ceid=TW:zh-Hant",
+];
+
+// 必須具備真實民意／陳情／提案訊號（或來自 Join / PeoPo 公民平台）
+const CIVIC_SIGNAL_KEYWORDS = [
+  "民眾反映",
+  "居民反映",
+  "鄉親反映",
+  "農民反映",
+  "陳情",
+  "請願",
+  "連署",
+  "提案",
+  "會勘",
+  "待改善",
+  "困擾",
+  "抱怨",
+  "抗議",
+  "爭取",
+  "訴求",
+  "不平",
+  "安全疑慮",
+  "積淹水",
+  "淹水",
+  "破損",
+  "龜裂",
+  "揚塵",
+  "異味",
+  "班距",
+  "不足",
+];
+
+// 嚴格排除政績宣傳、就職人事、氣象預報、娛樂活動與社會刑案
+const EXCLUDED_NOISE_KEYWORDS = [
+  "就職",
+  "宣誓",
+  "小內閣",
+  "內閣",
+  "首簽公文",
+  "演唱會",
+  "開唱",
+  "卡司",
+  "跨年",
+  "聖誕",
+  "天氣預報",
+  "縣市預報",
+  "氣象",
+  "輕航機",
+  "墜落",
+  "車禍",
+  "火警",
+  "竊盜",
+  "通緝",
+  "候選人",
+  "造勢",
+  "剪綵",
+  "表揚",
+  "頒獎",
+  "開幕",
+  "周年慶",
+  "促銷",
+  "優惠",
+  "旅遊攻略",
 ];
 
 function decodeXmlEntities(input: string): string {
@@ -154,6 +220,20 @@ export async function runCurationFetch(
           m.tokens.some((t) => combinedText.includes(t))
         );
       if (!mentionsYunlin) continue;
+
+      if (EXCLUDED_NOISE_KEYWORDS.some((kw) => combinedText.includes(kw))) {
+        continue;
+      }
+
+      const isCitizenPlatform =
+        rawSource.includes("PeoPo") ||
+        rawSource.includes("公共政策") ||
+        rawLink.includes("peopo.org") ||
+        rawLink.includes("join.gov.tw");
+      const hasCivicSignal = CIVIC_SIGNAL_KEYWORDS.some((kw) =>
+        combinedText.includes(kw)
+      );
+      if (!isCitizenPlatform && !hasCivicSignal) continue;
 
       const township = detectTownship(combinedText);
       const category = detectCategory(combinedText);
