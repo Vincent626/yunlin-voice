@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -52,6 +52,7 @@ export function IssueCarousel({
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+  const touchStartXRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (activeIndex >= issues.length) {
@@ -199,8 +200,12 @@ export function IssueCarousel({
   return (
     <section
       className="space-y-4"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      onPointerEnter={(e) => {
+        if (e.pointerType === "mouse") setIsHovered(true);
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === "mouse") setIsHovered(false);
+      }}
     >
       <div className="flex flex-wrap items-end justify-between gap-3 px-1">
         <div>
@@ -264,9 +269,23 @@ export function IssueCarousel({
         </div>
       </div>
 
-      {/* 排隊發聲舞台（固定高度確保切換與堆疊零錯位） */}
-      <div className="relative pb-7">
-        <div className="relative mx-auto h-[340px] sm:h-[360px]">
+      {/* 排隊發聲舞台（固定高度確保切換與堆疊零錯位，支援手機左右滑動） */}
+      <div
+        className="relative pb-7"
+        onTouchStart={(e) => {
+          touchStartXRef.current = e.touches[0]?.clientX ?? null;
+        }}
+        onTouchEnd={(e) => {
+          if (touchStartXRef.current === null) return;
+          const endX = e.changedTouches[0]?.clientX ?? touchStartXRef.current;
+          const deltaX = endX - touchStartXRef.current;
+          touchStartXRef.current = null;
+          if (Math.abs(deltaX) < 45) return;
+          if (deltaX < 0) goNext();
+          else goPrev();
+        }}
+      >
+        <div className="relative mx-auto h-[380px] sm:h-[360px]">
           {visibleLayers.map(({ issue, offset }) => {
             const isFront = offset === 0;
             const isConcerned = concernedIds.includes(issue.id);
@@ -358,7 +377,7 @@ export function IssueCarousel({
                   </Link>
                 </div>
 
-                <div className="relative z-10 mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-4">
+                <div className="relative z-10 mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-4 sm:mt-6">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <CropAvatar size="md" />
                     <div className="min-w-0">
