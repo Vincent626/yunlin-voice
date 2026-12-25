@@ -39,19 +39,6 @@ export interface IssueReport {
   createdAt: string;
 }
 
-export interface CuratedDraft {
-  id: string;
-  title: string;
-  content: string;
-  township: string;
-  category: string;
-  sourceName: string;
-  sourceUrl: string;
-  publishedAt: string;
-  status: "pending" | "approved" | "rejected";
-  createdAt: string;
-}
-
 export interface CreateIssueInput {
   title: string;
   content: string;
