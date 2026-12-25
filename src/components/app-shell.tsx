@@ -2,7 +2,15 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { MessageCircle } from "lucide-react";
+import {
+  Code2,
+  FileText,
+  History,
+  Info,
+  Lock,
+  MessageCircle,
+  ShieldCheck,
+} from "lucide-react";
 import { CreateIssueModal } from "@/components/create-issue-modal";
 import { LegalModal, type LegalTab } from "@/components/legal-modal";
 import { Navbar } from "@/components/navbar";
@@ -55,47 +63,53 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={() => openLegal("about")}
-            className="font-medium text-stone-600 underline-offset-2 hover:text-emerald-700 hover:underline"
+            className="inline-flex items-center gap-1 font-medium text-stone-600 underline-offset-2 hover:text-emerald-700 hover:underline"
           >
+            <Info className="h-3 w-3" />
             關於與開發者
           </button>
           <span className="text-stone-300">・</span>
           <button
             type="button"
             onClick={() => openLegal("changelog")}
-            className="font-medium text-stone-600 underline-offset-2 hover:text-emerald-700 hover:underline"
+            className="inline-flex items-center gap-1 font-medium text-stone-600 underline-offset-2 hover:text-emerald-700 hover:underline"
           >
+            <History className="h-3 w-3" />
             更新歷程
           </button>
           <span className="text-stone-300">・</span>
           <button
             type="button"
             onClick={() => openLegal("opendata")}
-            className="font-medium text-stone-600 underline-offset-2 hover:text-emerald-700 hover:underline"
+            className="inline-flex items-center gap-1 font-medium text-stone-600 underline-offset-2 hover:text-emerald-700 hover:underline"
           >
+            <Code2 className="h-3 w-3" />
             開放資料
           </button>
           <span className="text-stone-300">・</span>
           <button
             type="button"
             onClick={() => openLegal("disclaimer")}
-            className="font-medium text-stone-600 underline-offset-2 hover:text-emerald-700 hover:underline"
+            className="inline-flex items-center gap-1 font-medium text-stone-600 underline-offset-2 hover:text-emerald-700 hover:underline"
           >
+            <FileText className="h-3 w-3" />
             免責聲明
           </button>
           <span className="text-stone-300">・</span>
           <button
             type="button"
             onClick={() => openLegal("privacy")}
-            className="font-medium text-stone-600 underline-offset-2 hover:text-emerald-700 hover:underline"
+            className="inline-flex items-center gap-1 font-medium text-stone-600 underline-offset-2 hover:text-emerald-700 hover:underline"
           >
+            <ShieldCheck className="h-3 w-3" />
             隱私權宣告
           </button>
           <span className="text-stone-300">・</span>
           <Link
             href="/admin"
-            className="font-medium text-stone-500 underline-offset-2 hover:text-emerald-700 hover:underline"
+            className="inline-flex items-center gap-1 font-medium text-stone-500 underline-offset-2 hover:text-emerald-700 hover:underline"
           >
+            <Lock className="h-3 w-3" />
             管理後台
           </Link>
         </div>

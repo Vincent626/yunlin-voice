@@ -193,7 +193,8 @@ export function IssueDetailClient({ id }: { id: string }) {
             onSubmit={handleReportSubmit}
             className="mt-4 rounded-xl border border-stone-200 bg-stone-50 p-4"
           >
-            <label className="block text-xs font-semibold text-stone-700">
+            <label className="flex items-center gap-1.5 text-xs font-semibold text-stone-700">
+              <Flag className="h-3.5 w-3.5 text-amber-500" />
               通報原因（廣告、個資外洩或人身攻擊）
             </label>
             <textarea

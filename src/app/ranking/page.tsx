@@ -6,6 +6,7 @@ import {
   CalendarDays,
   Clock,
   Download,
+  FileJson,
   Flame,
   MapPin,
   Trophy,
@@ -131,6 +132,7 @@ export default function RankingPage() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-medium text-stone-600 shadow-2xs transition hover:bg-stone-50"
             >
+              <FileJson className="h-3.5 w-3.5 text-stone-500" />
               開放資料 JSON
             </a>
             <button
