@@ -47,8 +47,8 @@ const CATEGORY_KEYWORD_RULES: Array<{ category: string; tokens: string[] }> = [
 ];
 
 const RSS_FEEDS = [
-  // 國發會公共政策網路參與平台（Join）雲林相關提案
-  "https://news.google.com/rss/search?q=site:join.gov.tw+%E9%9B%B2%E6%9E%97&hl=zh-TW&gl=TW&ceid=TW:zh-Hant",
+  // 國發會公共政策網路參與平台（Join 提點子民眾提案）雲林相關議題
+  "https://news.google.com/rss/search?q=site:join.gov.tw/idea+%E9%9B%B2%E6%9E%97&hl=zh-TW&gl=TW&ceid=TW:zh-Hant",
   // PeoPo 公民新聞雲林地方報導
   "https://news.google.com/rss/search?q=site:peopo.org+%E9%9B%B2%E6%9E%97&hl=zh-TW&gl=TW&ceid=TW:zh-Hant",
   // 嚴格限定民眾反映、陳情、會勘、待改善、困擾等民生訴求
@@ -115,6 +115,16 @@ const EXCLUDED_NOISE_KEYWORDS = [
   "促銷",
   "優惠",
   "旅遊攻略",
+  "計畫",
+  "參與式預算",
+  "說明會",
+  "招標",
+  "決標",
+  "採購",
+  "成果發表",
+  "年度報告",
+  "施政報告",
+  "辦法",
 ];
 
 function decodeXmlEntities(input: string): string {
@@ -251,16 +261,14 @@ export async function runCurationFetch(
       if (EXCLUDED_NOISE_KEYWORDS.some((kw) => combinedText.includes(kw))) {
         continue;
       }
+      if (/^(10\d|11[0-3])年/.test(cleanTitle)) {
+        continue;
+      }
 
-      const isCitizenPlatform =
-        rawSource.includes("PeoPo") ||
-        rawSource.includes("公共政策") ||
-        rawLink.includes("peopo.org") ||
-        rawLink.includes("join.gov.tw");
       const hasCivicSignal = CIVIC_SIGNAL_KEYWORDS.some((kw) =>
         combinedText.includes(kw)
       );
-      if (!isCitizenPlatform && !hasCivicSignal) continue;
+      if (!hasCivicSignal) continue;
 
       const township = detectTownship(combinedText);
       const category = detectCategory(combinedText);
