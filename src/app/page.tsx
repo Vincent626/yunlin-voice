@@ -22,6 +22,33 @@ import { CATEGORY_TAILO, ISSUE_CATEGORIES, YUNLIN_TOWNSHIPS } from "@/lib/consta
 import { getCategoryTheme } from "@/lib/category-themes";
 import { cn } from "@/lib/utils";
 
+const MINI_WAVE_BARS = [
+  { duration: "0.78s", delay: "0s" },
+  { duration: "0.94s", delay: "-0.32s" },
+  { duration: "0.68s", delay: "-0.16s" },
+  { duration: "0.88s", delay: "-0.45s" },
+] as const;
+
+function MiniVoiceWave() {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex h-3 items-center gap-[1.5px]"
+    >
+      {MINI_WAVE_BARS.map((bar, idx) => (
+        <span
+          key={idx}
+          style={{
+            animationDuration: bar.duration,
+            animationDelay: bar.delay,
+          }}
+          className="animate-voice-bar h-3 w-[2px] rounded-full bg-emerald-300"
+        />
+      ))}
+    </span>
+  );
+}
+
 export default function HomePage() {
   const { issues, stats, isHydrated } = useVoice();
 
@@ -129,8 +156,7 @@ export default function HomePage() {
                     "relative rounded-xl border p-2.5 text-left transition-all duration-300",
                     active
                       ? "border-transparent text-white shadow-md ring-2 ring-stone-900/15 ring-offset-1"
-                      : "border-stone-200 bg-stone-50/60 hover:border-stone-300",
-                    isPlaying && "animate-pulse"
+                      : "border-stone-200 bg-stone-50/60 hover:border-stone-300"
                   )}
                 >
                   <div className="flex items-center justify-between text-xs">
@@ -148,12 +174,7 @@ export default function HomePage() {
                         )}
                       />
                       {cat.name}
-                      {isPlaying && (
-                        <span
-                          aria-hidden="true"
-                          className="h-1.5 w-1.5 rounded-full bg-emerald-300 shadow-[0_0_6px_rgba(110,231,183,0.95)]"
-                        />
-                      )}
+                      {isPlaying && <MiniVoiceWave />}
                     </span>
                     <span
                       className={cn(
@@ -364,19 +385,16 @@ export default function HomePage() {
                 : playingCategory ?? "環境"
             ).cardGradient,
           }}
-          className={cn(
-            "inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold text-white shadow-lg ring-2 ring-white/80 transition active:scale-95",
-            category === "全部類別" && playingCategory && "animate-pulse"
-          )}
+          className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold text-white shadow-lg ring-2 ring-white/80 transition active:scale-95"
         >
-          <CategoryIcon
-            category={
-              category !== "全部類別"
-                ? category
-                : playingCategory ?? "其他"
-            }
-            className="h-4 w-4 text-white"
-          />
+          {category === "全部類別" && playingCategory ? (
+            <MiniVoiceWave />
+          ) : (
+            <CategoryIcon
+              category={category !== "全部類別" ? category : "其他"}
+              className="h-4 w-4 text-white"
+            />
+          )}
           <span>
             {category !== "全部類別"
               ? `已篩選：${category}`
@@ -450,8 +468,7 @@ export default function HomePage() {
                       "rounded-xl border p-2.5 text-left transition-all",
                       active
                         ? "border-transparent text-white shadow-md"
-                        : "border-stone-200 bg-stone-50/70",
-                      isPlaying && "animate-pulse"
+                        : "border-stone-200 bg-stone-50/70"
                     )}
                   >
                     <div className="flex items-center justify-between text-xs">
@@ -469,6 +486,7 @@ export default function HomePage() {
                           )}
                         />
                         {cat.name}
+                        {isPlaying && <MiniVoiceWave />}
                       </span>
                       <span
                         className={cn(
