@@ -240,7 +240,7 @@ export async function runCurationFetch(
       const summaryBase =
         rawDesc && rawDesc.length > 20 && !rawDesc.startsWith(cleanTitle)
           ? rawDesc.slice(0, 260)
-          : `整理自公開報導（${rawSource}）：${cleanTitle}。歡迎雲林鄉親補充在地實際情況並按下「我也在乎」。`;
+          : `${cleanTitle}（來源：${rawSource}）`;
 
       let publishedIso: string | null = null;
       if (pubDateRaw) {
