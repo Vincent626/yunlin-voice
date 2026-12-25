@@ -5,6 +5,7 @@ import {
   ArrowUpDown,
   CalendarDays,
   Clock,
+  Download,
   Flame,
   MapPin,
   Trophy,
@@ -12,6 +13,7 @@ import {
 import { IssueCard } from "@/components/issue-card";
 import { useVoice } from "@/components/voice-provider";
 import { YunlinMap } from "@/components/yunlin-map";
+import { exportIssuesToCsv } from "@/lib/export-issues";
 import { cn } from "@/lib/utils";
 
 type RankingRange = "week" | "month" | "all";
@@ -109,7 +111,20 @@ export default function RankingPage() {
               : `全雲林議題排行（共 ${rankedIssues.length} 筆）`}
           </span>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                exportIssuesToCsv(
+                  rankedIssues,
+                  selectedTownship ?? "全雲林"
+                )
+              }
+              className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 shadow-2xs transition hover:bg-emerald-100"
+            >
+              <Download className="h-3.5 w-3.5" />
+              匯出民意清單 (CSV)
+            </button>
             <button
               type="button"
               onClick={() =>

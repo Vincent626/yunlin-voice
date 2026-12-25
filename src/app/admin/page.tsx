@@ -5,7 +5,9 @@ import Link from "next/link";
 import {
   Archive,
   CheckCircle2,
+  Download,
   Edit3,
+  FileSpreadsheet,
   Flag,
   Heart,
   KeyRound,
@@ -19,6 +21,7 @@ import {
   Users,
 } from "lucide-react";
 import { useVoice } from "@/components/voice-provider";
+import { exportIssuesToCsv, exportIssuesToReport } from "@/lib/export-issues";
 import { cn, getIssueHref } from "@/lib/utils";
 import type { Issue } from "@/lib/types";
 
@@ -141,7 +144,23 @@ export default function AdminPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => exportIssuesToCsv(issues)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5" />
+            匯出 CSV (Excel)
+          </button>
+          <button
+            type="button"
+            onClick={() => exportIssuesToReport(issues, stats)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+          >
+            <Download className="h-3.5 w-3.5" />
+            匯出彙整報告
+          </button>
           <button
             type="button"
             onClick={resetDemoData}
